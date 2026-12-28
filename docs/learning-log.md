@@ -117,7 +117,7 @@ To add an entry, copy this template:
 - Measured: `modinfo goodix_ts` on the board; the `i2c_csi_dsi` parameter in the board's overlay README; the `i2c10` alias in the board's device tree.
 - Assumed: that the touch chip is a GT911. The P4 user guide does not name it.
 
-**What it changes:** Touch needs only a project-specific overlay. Step 4 of the development steps confirms the chip and address first.
+**What it changes:** Touch needs only a project-specific overlay. Step 5 of the development steps confirms the chip and address first.
 
 ---
 
@@ -146,7 +146,7 @@ To add an entry, copy this template:
 
 **How we know:** From source: the P4 user guide states which cable is for which port. Assumed: the mirroring consequence is reasoned from the connector geometry, not tested.
 
-**What it changes:** Step 3 of the development steps has a multimeter check to do before the first power-up.
+**What it changes:** Step 4 of the development steps has a multimeter check to do before the first power-up.
 
 ---
 
@@ -154,9 +154,9 @@ To add an entry, copy this template:
 
 | Question | How it will be answered |
 |---|---|
-| Is the touch chip a GT911, and at which address? | `i2cdetect` in step 4 |
+| Is the touch chip a GT911, and at which address? | `i2cdetect` in step 5 |
 | Does the Pi have pull-up resistors on the display I2C lines? | Same scan; if nothing answers, measure the lines |
-| Which exact porch values give a stable picture at 600 Mbps? | Bring-up in step 6 |
+| Which exact porch values give a stable picture at 600 Mbps? | Bring-up in step 8 |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
-| Do custom `.dtbo` files survive an Ubuntu kernel update? | Check after the first update, step 8 |
-| Does the Pi 3B+ clock source run at 2 GHz? | Read `clk_summary` on a 3B+, step 9 |
+| Do custom `.dtbo` files survive an Ubuntu kernel update? | Check after the first update, step 11 |
+| Does the Pi 3B+ clock source run at 2 GHz? | Read `clk_summary` on a 3B+, step 12 |

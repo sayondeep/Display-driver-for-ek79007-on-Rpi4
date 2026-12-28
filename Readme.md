@@ -6,12 +6,17 @@ This project brings up the 7-inch touch display from the ESP32-P4-Function-EV-Bo
 
 Planning and board setup. No driver code exists yet, and nothing has been tested with the display connected.
 
-| Step | State |
-|---|---|
-| Feasibility study (datasheets, schematics, kernel sources) | Done |
-| Pi booted and reachable over SSH | Done |
-| Build tools installed on the Pi | In progress |
-| Wiring, touch, backlight, panel driver | Not started |
+| Stage | Steps | State |
+|---|---|---|
+| Feasibility study (datasheets, schematics, kernel sources) | 0 | Done |
+| A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Step 1 in progress |
+| B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Not started |
+| C. Touch input | 6 | Not started |
+| D. Display: driver skeleton, first picture, backlight | 7 to 9 | Not started |
+| E. Finished product: touch and picture together, survives reboots | 10 to 11 | Not started |
+| F. Optional: Pi 3B+ port, upstream patch | 12 to 13 | Not started |
+
+A step counts as done only when its result has been shown working and its evidence is saved in `evidence/`.
 
 ## Hardware
 
@@ -31,12 +36,16 @@ All code for the project lives here. It is edited on the Mac, copied to the Pi a
 | Folder | Contents | State |
 |---|---|---|
 | [hello/](hello/) | First kernel module, a toolchain check | Present, not yet built |
-| `overlays/` | Device tree overlay sources for touch, panel and backlight | Added in steps 5 to 7 |
-| `driver/` | Panel driver module for the EK79007 | Added in step 6 |
-| [docs/](docs/) | Development steps and learning log | Present |
+| `gpio-demo/` | Small driver bound from the device tree | Added in step 3 |
+| `overlays/` | Device tree overlay sources | Added in steps 3, 6, 7 and 9 |
+| `driver/` | Panel driver module for the EK79007 | Added in steps 7 and 8 |
+| `tools/` | Finger-paint test program | Added in step 10 |
+| `evidence/` | Saved command output and photos, one folder per finished step | Added as steps finish |
+| [docs/](docs/) | Plan, development steps and learning log | Present |
 
 ## Documents
 
+- [docs/plan.md](docs/plan.md): the step-by-step plan, with what each step teaches, what it shows and what evidence it leaves.
 - [docs/development-steps.md](docs/development-steps.md): every step with the commands to run, in order.
 - [docs/learning-log.md](docs/learning-log.md): what was learned and decided, with dates and sources.
 
