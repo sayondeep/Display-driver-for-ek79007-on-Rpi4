@@ -850,6 +850,96 @@ Things to know:
 
 ---
 
+## Entry 31: Ubuntu Desktop works with the same driver and overlays (2026-12-29)
+
+**What we learned:** The driver and both overlays work on Ubuntu Desktop 24.04.5 without a change. Desktop, browser and file manager were tried by hand. Four things around it needed attention:
+
+- **The keyboard typed diamonds on Ubuntu Server's text login.** The keyboard layout was set to India (`in`), whose letters are Hindi, and the text console has no font for them. `XKBLAYOUT="us"` in `/etc/default/keyboard` fixed it. It had nothing to do with the display.
+- **No on-screen keyboard.** The desktop leaves it out while a mouse is connected. It can be switched on by hand.
+- **Kernel updates.** The Desktop image has the package that updates the kernel, `linux-image-raspi`, but not `linux-headers-raspi`. Without the headers, DKMS cannot rebuild the driver after an update, and the display stays black.
+- **A tap does not wake the screen** (entry 34), and the picture shook after the screen had been off (entry 32).
+
+**Raspberry Pi OS** was only looked into, not tried. Its older version, with kernel 6.12, probably needs no change in the driver. The current one, with kernel 6.18, needs newer versions of two kernel functions our driver calls.
+
+**How we know:** Desktop: seen on the Pi. Raspberry Pi OS: from kernel source.
+
+**What it changes:** Ubuntu Desktop is a second supported system. Step 14 has the set-up commands.
+
+---
+
+## Entry 32: Why the picture shook after the screen had been off (2026-12-29)
+
+**What we learned:** After the screen had been off for 20 seconds, the bottom right corner shook strongly, and the shaking faded within a minute or two. The glass does not like to be left alone while the display board has power.
+
+**The most likely cause.** An LCD works by putting a voltage across liquid crystal. That voltage has to change direction all the time. If it stays one way, the crystal gathers a charge, and the picture flickers until the charge has drained.
+
+| While the screen is off | Voltage on one side of the glass (VCOM) | The other side |
+|---|---|---|
+| Panel asleep or in reset, our old way | 3.15 V, always there while the board has 5 V | 0 V or disconnected |
+| Backlight off, picture still running | 3.15 V | Changes direction all the time, as it should |
+| Power unplugged | 0 V | 0 V |
+
+The board has no switch for VCOM, so the driver cannot turn it off.
+
+**The fix.** When the screen goes off, the driver now turns on the panel's built-in picture generator (`BIST`), which needs no video from the Pi. The backlight is off, so nobody sees it, and the glass keeps working. The price is a little more power use than real sleep.
+
+**Why the self-test did nothing in entry 24.** The datasheet says (section 9.1) that a new setting takes effect at the next video frame. Back then the panel was not receiving valid video. Now the driver sends the command, lets video run for another 100 ms, and only then stops it.
+
+**How we know:** Measured, by eye: six rounds in random order, judged without knowing the order. All three without the fix shook, none of the three with it did ([rounds.txt](../evidence/14-screen-off-and-wake/rounds.txt)). By chance that would happen once in 20 tries. From source: VCOM from the adapter schematic, the outputs in reset and standby from the EK79007AD datasheet. Assumed: the charge itself, which we did not measure. One earlier run without the fix did not shake, so it does not happen every time.
+
+**What it changes:** The driver has a new setting, `drive_when_off`, on by default. It can be changed live for comparisons.
+
+---
+
+## Entry 33: How the shaking was found, and the wrong turns (2026-12-29)
+
+**What we learned:** Four ideas were wrong or not enough before the right one:
+
+| Idea | Why it looked right | What showed it was wrong |
+|---|---|---|
+| The Pi's core clock is too slow | The picture got steadier after we raised it | It stayed steady when we put the clock back |
+| The backlight's dimming signal beats with the picture | Steadier at full brightness | It stayed steady back at the old brightness |
+| The driver switches off in the wrong order | The datasheet wants video to go on after the sleep command | Shook with the right order too |
+| The panel is awake too long without video | 145 ms, and the datasheet allows 30 ms | Shook with 6 ms too |
+
+The first two fooled us because the shaking fades by itself. Whatever we changed last seemed to have helped.
+
+**What helped in the end:**
+
+- Going back to the old setting after an improvement. If the improvement stays, the setting was not the reason.
+- One test that separates two ideas: backlight off, but picture still running.
+- Not trusting a single run. After the first good result, the control run without the fix came out steady too. Only the blind rounds settled it.
+
+**A freeze we caused ourselves.** One test switched the panel by writing to the DSI registers from a program, and asked the panel for its status 6 ms after waking it. The log shows both sides driving the wire at once ("LP1 contention error"), then nothing: the Pi had frozen and needed its power unplugged. We did not prove that the test caused it, but the timing points there. The driver now asks before waking the panel, not after.
+
+**What we kept:** The datasheet's order for switching on and off is in the driver now, although it was not the cure: video 6 ms after waking, the backlight 200 ms after the video, and 300 ms of video after the sleep command.
+
+**How we know:** Measured: [other-runs.txt](../evidence/14-screen-off-and-wake/other-runs.txt) and the kernel log. From source: EK79007AD datasheet, section 10.1.1.
+
+**What it changes:** Tests that switch the panel go through the driver from now on.
+
+---
+
+## Entry 34: A tap now wakes the desktop (2026-12-29)
+
+**What we learned:** With the screen off, taps still reach the Pi, but GNOME, Ubuntu's desktop, ignores them. Only a key or a mouse wakes it. Without either, there was no way to get the picture back.
+
+**How it is solved.** [06-touch-wake/](../06-touch-wake/touch-wake.c) is a small program that runs in the background:
+
+1. It waits for a touch.
+2. It checks whether the backlight is off. If the screen is on, it does nothing.
+3. If it is off, it presses the "wake up" key on a virtual keyboard. The kernel's `uinput` interface lets a program create one.
+
+A systemd service starts it at every boot. If the touch chip appears late, systemd keeps trying.
+
+**How we know:** Measured: without the program, 3 of 3 taps did nothing; with it, 3 of 3 woke the screen. In normal use, the screen was dark for a minute and was back one second after the tap: [tap-to-wake.txt](../evidence/14-screen-off-and-wake/tap-to-wake.txt).
+
+**A lesson on checking:** the first "it works" came before the screen had ever gone off. The kernel log showed no off and no tap, so we repeated the test.
+
+**What it changes:** The display works with touch alone. The program is only needed with a desktop.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |
@@ -858,3 +948,4 @@ Things to know:
 | Why does the backlight pin sit at 0 V when wired but not driven, although the light is on when it is unconnected? | Look at the adapter schematic again, or measure the pin with a multimeter |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
 | Does a real kernel update go through without help? | After the next one, check `dkms status`, the two `.dtbo` files and the picture |
+| Is the picture also steady after many hours with the screen off? | Notice it in daily use; longest checked so far is one minute |

@@ -38,6 +38,7 @@ Code folders are numbered in the order they are developed. Each holds everything
 | `03-touch/` | Touch overlay | Step 6 (present) |
 | `04-panel/` | Panel driver module and its overlay | Steps 7 to 9 and 11 |
 | `05-touch-paint/` | Finger-paint test program | Step 10 |
+| `06-touch-wake/` | Background program that wakes the desktop on a tap | Step 14 |
 | `evidence/` | Saved output and photos, one folder per step | Each step |
 | `docs/` | Plan, these steps and the learning log | Present |
 
@@ -751,3 +752,77 @@ The mainline driver `panel-lxd-m9189a.c` supports this chip in 4-lane mode only.
 **Done when:** the patch series is posted.
 
 **Evidence:** a link to the mailing-list thread in the learning log.
+
+---
+
+## Step 14: Screen off and on without shaking, wake by tap
+
+**Goal:** on Ubuntu Desktop, the picture is steady when the screen comes back after being off, and a tap brings it back without a keyboard or mouse.
+
+Files added or changed in this step: `04-panel/panel-ek79007.c` (datasheet order for switching on and off, self-driving mode), and the new folder `06-touch-wake/`.
+
+1. Set up Ubuntu Desktop. The overlays and the driver are the same as on Ubuntu Server. After syncing the repository to the Pi:
+
+   ```
+   sudo apt install -y dkms build-essential linux-headers-$(uname -r) linux-headers-raspi
+   cd ~/Rpi3-P4-Display/03-touch && dtc -@ -I dts -O dtb -o p4-display-touch.dtbo p4-display-touch-overlay.dts
+   cd ~/Rpi3-P4-Display/04-panel && dtc -@ -I dts -O dtb -o p4-display-panel.dtbo p4-display-panel-overlay.dts
+   sudo cp ~/Rpi3-P4-Display/03-touch/*.dtbo ~/Rpi3-P4-Display/04-panel/*.dtbo /boot/firmware/overlays/
+   ```
+
+   `linux-headers-raspi` must be there before the first system update. Without it, an update brings a new kernel but not the files DKMS needs to rebuild the driver.
+
+   Put the same lines into `/boot/firmware/config.txt` as in steps 6, 7 and 9 (they are listed in `evidence/11-reboots-updates/config.txt`). Then register the driver and reboot:
+
+   ```
+   sudo dkms add ~/Rpi3-P4-Display/04-panel
+   sudo dkms install panel-ek79007/1.0
+   sudo reboot
+   ```
+
+   If the driver was installed before this step, refresh it with the commands in step 11, item 2.
+
+2. If a mouse is connected, the desktop does not offer its on-screen keyboard. Switch it on, in a terminal on the desktop itself:
+
+   ```
+   gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true
+   ```
+
+3. Check that the self-driving mode is on. It must print `Y`:
+
+   ```
+   cat /sys/module/panel_ek79007/parameters/drive_when_off
+   ```
+
+4. Compare the two modes. Let the desktop show its login screen, switch the screen off for 20 seconds, and watch the bottom right corner when it comes back. `N` shakes in most runs, `Y` must not:
+
+   ```
+   P=/sys/module/panel_ek79007/parameters/drive_when_off
+   F=/sys/class/graphics/fb0/blank
+   sudo chvt 3
+   echo N | sudo tee $P; echo 1 | sudo tee $F; sleep 20; echo 0 | sudo tee $F
+   ```
+
+   Wait two minutes for the shaking to fade, then run the last line again with `Y`. Finish with `echo Y | sudo tee $P` and `sudo chvt 1`. One run of each proves little: repeat them, and let someone judge who does not know which mode is on.
+
+5. Install the tap-to-wake program. It starts now and at every boot:
+
+   ```
+   cd ~/Rpi3-P4-Display/06-touch-wake
+   make
+   sudo make install
+   systemctl status touch-wake
+   ```
+
+6. Unplug the keyboard and mouse. Leave the Pi alone until the screen goes black (5 minutes by default), then tap it once. Save the log:
+
+   ```
+   E=~/Rpi3-P4-Display/evidence/14-screen-off-and-wake; mkdir -p $E
+   sudo journalctl -b -o short-iso | grep -E "panel-ek79007|touch-wake" | tail -6 | tee $E/tap-to-wake.txt
+   ```
+
+**Done when:** the picture is steady after every off/on, and the log shows `panel off, driving itself`, the tap, and `panel on` in that order.
+
+**Evidence:** `rounds.txt`, `other-runs.txt`, `cycles.txt`, `tap-to-wake.txt`.
+
+**Do not** write to the DSI registers by hand (`/dev/mem`) to switch the panel. One such test was followed at once by a complete freeze of the Pi; see entry 33 of the learning log.

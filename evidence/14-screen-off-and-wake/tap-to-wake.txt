@@ -1,0 +1,6 @@
+Desktop left alone until its screen blanked, then one tap. No keyboard or mouse connected.
+
+2026-12-29T04:09:55+05:30 kernel: panel-ek79007 fe700000.dsi.0: panel off, driving itself
+2026-12-29T04:10:56+05:30 touch-wake[1074]: tap while the screen was off: waking it
+2026-12-29T04:10:57+05:30 kernel: panel-ek79007 fe700000.dsi.0: panel on
+2026-12-29T04:10:57+05:30 kernel: panel-ek79007 fe700000.dsi.0: video on, gaps filled

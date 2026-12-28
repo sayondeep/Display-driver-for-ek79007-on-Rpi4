@@ -1,0 +1,14 @@
+Six rounds on 2026-12-29: screen off for 20 s, then the grid picture for 40 s.
+The Pi chose the order of the two modes at random. The person watching did not
+know the order.
+
+Y = the panel drives itself while off (drive_when_off=Y)
+N = sleep and reset while off        (drive_when_off=N)
+
+round  mode  seen by eye, bottom right corner
+1      Y     no shaking (not reported as shaking)
+2      Y     no shaking (not reported as shaking)
+3      N     shaking
+4      N     shaking
+5      N     shaking
+6      Y     no shaking

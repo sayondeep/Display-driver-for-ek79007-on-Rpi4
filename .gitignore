@@ -16,3 +16,6 @@ Module.symvers
 
 # Program built in step 10
 05-touch-paint/touch-paint
+
+# Program that wakes the desktop on touch
+06-touch-wake/touch-wake

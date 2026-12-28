@@ -63,12 +63,18 @@ static bool bist;
 module_param(bist, bool, 0644);
 MODULE_PARM_DESC(bist, "Show the panel's built-in test pictures (default: off)");
 
+static bool drive_when_off = true;
+module_param(drive_when_off, bool, 0644);
+MODULE_PARM_DESC(drive_when_off,
+		 "Let the panel drive itself, unseen, while the screen is off (default: on)");
+
 /* Everything the driver remembers about one panel. */
 struct ek79007 {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
 	struct gpio_desc *reset;
 	void __iomem *pi_dsi;	/* the Pi 4's DSI registers, or NULL */
+	bool self_driven;	/* showing its own pictures while off */
 };
 
 /*
@@ -124,7 +130,6 @@ static void ek79007_reset(struct ek79007 *ctx)
 static int ek79007_send_init(struct ek79007 *ctx)
 {
 	struct mipi_dsi_device *dsi = ctx->dsi;
-	int ret;
 
 	/* The panel starts in 4-lane mode; only 2 lanes are connected. */
 	mipi_dsi_dcs_write_seq(dsi, EK79007_PANEL_CTRL, EK79007_2_LANES);
@@ -140,16 +145,14 @@ static int ek79007_send_init(struct ek79007 *ctx)
 	if (bist)
 		mipi_dsi_dcs_write_seq(dsi, EK79007_TEST_CTRL, EK79007_BIST);
 
-	/* Wake the panel up. */
-	ret = mipi_dsi_dcs_exit_sleep_mode(dsi);
-	if (ret < 0)
-		return ret;
-	msleep(120);
-
 	return 0;
 }
 
-/* Switch the panel on. Called before the Pi starts sending the picture. */
+/*
+ * Set the panel up, but leave it asleep: it may only be awake for 30 ms without
+ * a picture, so ek79007_enable() wakes it. Called before the Pi starts sending
+ * the picture.
+ */
 static int ek79007_prepare(struct drm_panel *panel)
 {
 	struct ek79007 *ctx = container_of(panel, struct ek79007, panel);
@@ -211,7 +214,7 @@ static void ek79007_pause_video(struct ek79007 *ctx)
 }
 
 /*
- * Start the video again in a way this panel accepts.
+ * Start the video in a way this panel accepts.
  *
  * Between lines the Pi lets the data lanes rest (LP-11) and wakes them for the
  * next packet. The EK79007 rejects every wake-up that begins with a sync or
@@ -225,35 +228,94 @@ static void ek79007_pause_video(struct ek79007 *ctx)
  * The Pi's DSI driver has no option for this, so it is done here, behind its
  * back. A clean solution would be a change to vc4_dsi.c.
  */
+static void ek79007_start_video(struct ek79007 *ctx)
+{
+	void __iomem *disp0 = ctx->pi_dsi + PI_DSI_DISP0_CTRL;
+
+	writel(readl(disp0) | PI_DSI_DISP0_FILL_ALL | PI_DSI_DISP0_ENABLE, disp0);
+}
+
+/*
+ * Wake the panel and give it a picture. The datasheet (10.1.1) wants the video
+ * within 30 ms of waking, and the backlight at least 200 ms after the video.
+ */
 static int ek79007_enable(struct drm_panel *panel)
 {
 	struct ek79007 *ctx = container_of(panel, struct ek79007, panel);
-	void __iomem *disp0;
 	u8 mode;
 	int ret;
 
-	if (!ctx->pi_dsi)
-		return 0;
-	disp0 = ctx->pi_dsi + PI_DSI_DISP0_CTRL;
+	if (ctx->pi_dsi) {
+		ek79007_pause_video(ctx);
 
-	ek79007_pause_video(ctx);
+		/*
+		 * A read makes the panel hand over, and forget, its earlier errors.
+		 * Do it before waking: just after, the panel is not ready to answer.
+		 */
+		ret = mipi_dsi_dcs_read(ctx->dsi, MIPI_DCS_GET_POWER_MODE, &mode, 1);
+		if (ret < 0)
+			dev_warn(panel->dev, "panel does not answer: %d\n", ret);
+	}
 
-	/* A read makes the panel hand over, and forget, its earlier errors. */
-	ret = mipi_dsi_dcs_read(ctx->dsi, MIPI_DCS_GET_POWER_MODE, &mode, 1);
-	if (ret < 0)
-		dev_warn(panel->dev, "panel does not answer: %d\n", ret);
+	ret = mipi_dsi_dcs_exit_sleep_mode(ctx->dsi);
+	if (ret < 0) {
+		dev_err(panel->dev, "wake command failed: %d\n", ret);
+		return ret;
+	}
+	usleep_range(6000, 7000);	/* datasheet, R11h: at least 5 ms */
 
-	writel(readl(disp0) | PI_DSI_DISP0_FILL_ALL | PI_DSI_DISP0_ENABLE, disp0);
+	if (ctx->pi_dsi)
+		ek79007_start_video(ctx);
 
-	dev_info(panel->dev, "video on, gaps filled\n");
+	/* The display system switches the backlight on when this returns. */
+	msleep(200);
+
+	dev_info(panel->dev, "video on%s\n", ctx->pi_dsi ? ", gaps filled" : "");
 	return 0;
 }
 
-/* Put the panel to sleep. Called while the DSI link is still running. */
+/*
+ * Switch the panel over to its built-in picture generator, which needs no video
+ * from the Pi. Called with the backlight off, so nobody sees the pictures.
+ *
+ * The display board holds one side of the glass (VCOM) at 3.15 V for as long as
+ * it has 5 V. A panel that is asleep or in reset does not work against that, and
+ * most likely the steady voltage is what makes the picture shake for a minute or
+ * two after the screen comes back. Driving the glass all the time prevents it.
+ * Measured in evidence/14-screen-off-and-wake.
+ *
+ * The panel applies a new setting at the start of the next frame, so it needs
+ * some video after the command.
+ */
+static void ek79007_drive_itself(struct ek79007 *ctx)
+{
+	static const u8 on[] = { EK79007_TEST_CTRL, EK79007_BIST };
+	ssize_t ret;
+
+	ek79007_pause_video(ctx);
+	ret = mipi_dsi_dcs_write_buffer(ctx->dsi, on, sizeof(on));
+	if (ret < 0)
+		dev_warn(&ctx->dsi->dev, "picture generator command failed: %zd\n",
+			 ret);
+	ek79007_start_video(ctx);
+	msleep(100);
+	ek79007_pause_video(ctx);
+}
+
+/*
+ * Put the panel to sleep. Called with the backlight off and the DSI link still
+ * running. The datasheet wants the video to go on while the panel discharges.
+ */
 static int ek79007_disable(struct drm_panel *panel)
 {
 	struct ek79007 *ctx = container_of(panel, struct ek79007, panel);
 	int ret;
+
+	ctx->self_driven = drive_when_off && ctx->pi_dsi;
+	if (ctx->self_driven) {
+		ek79007_drive_itself(ctx);
+		return 0;
+	}
 
 	/* With every gap filled there is no room for a command: make some. */
 	if (ctx->pi_dsi)
@@ -262,7 +324,14 @@ static int ek79007_disable(struct drm_panel *panel)
 	ret = mipi_dsi_dcs_enter_sleep_mode(ctx->dsi);
 	if (ret < 0)
 		dev_warn(panel->dev, "sleep command failed: %d\n", ret);
-	msleep(50);
+
+	if (ctx->pi_dsi)
+		ek79007_start_video(ctx);
+	msleep(300);
+
+	/* Leave the video stopped cleanly for the Pi's DSI driver to switch off. */
+	if (ctx->pi_dsi)
+		ek79007_pause_video(ctx);
 
 	return 0;
 }
@@ -272,9 +341,12 @@ static int ek79007_unprepare(struct drm_panel *panel)
 {
 	struct ek79007 *ctx = container_of(panel, struct ek79007, panel);
 
-	gpiod_set_value_cansleep(ctx->reset, 1);
+	/* A reset would stop the picture generator. The next prepare resets. */
+	if (!ctx->self_driven)
+		gpiod_set_value_cansleep(ctx->reset, 1);
 
-	dev_info(panel->dev, "panel off\n");
+	dev_info(panel->dev, "panel off%s\n",
+		 ctx->self_driven ? ", driving itself" : "");
 	return 0;
 }
 

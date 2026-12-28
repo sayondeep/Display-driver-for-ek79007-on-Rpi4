@@ -7,12 +7,14 @@ What a new project needs to know to show something on this display, for example 
 | Item | Value |
 |---|---|
 | Board and system | Raspberry Pi 4, Ubuntu 24.04 (64-bit), kernel 6.8 raspi |
-| Desktop | None. The screen shows a text login |
+| Desktop | Ubuntu Server: none, the screen shows a text login. Ubuntu Desktop: also works, on a separate drive |
 | Display | `DSI-1` on `/dev/dri/card1`, 1024 × 600, 60 Hz, landscape. The number in `card1` can change; `/dev/dri/by-path/platform-gpu-card` always points to it |
 | Simple drawing | `/dev/fb0`, 16 bits per pixel (RGB565), 2048 bytes per line |
 | Touch | Input device named "Goodix Capacitive TouchScreen", up to 5 fingers. Positions match the picture: 0 to 1023 across, 0 to 599 down |
 | Backlight | `/sys/class/backlight/p4-display-backlight/brightness`, 0 (off) to 255 (full) |
 | Sound | The headphone jack is switched off. HDMI sound is not affected |
+
+To make the screen dark for a while, write `4` to `/sys/class/backlight/p4-display-backlight/bl_power`, and `0` to light it again. That is quicker than switching the display off, and a player can keep running. On Ubuntu Desktop, a tap wakes a screen that the desktop has switched off.
 
 It all comes up by itself at boot. A new project does not need to install or change any driver.
 
@@ -28,7 +30,7 @@ It all comes up by itself at boot. A new project does not need to install or cha
 ## Do not
 
 - Change the display mode or its timings. Use 1024 × 600 at 60 Hz as it is.
-- Send commands to the panel (DCS) while a picture is showing.
+- Send commands to the panel (DCS) while a picture is showing, or write to the DSI registers through `/dev/mem`. That can freeze the Pi.
 - Remove these lines from `/boot/firmware/config.txt`: `dtoverlay=vc4-kms-v3d`, `dtparam=i2c_vc=on`, `dtoverlay=p4-display-touch`, `dtoverlay=p4-display-panel`.
 - Use GPIO17 (panel reset) or GPIO18 (backlight) for anything else.
 - Turn `dtparam=audio` back on without checking the backlight. The two share a clock.

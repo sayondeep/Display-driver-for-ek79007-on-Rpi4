@@ -27,6 +27,7 @@ If a step fails, the failure is evidence too: save the output, write the log ent
 | D. Display | 7 to 9 | Pi and display | Picture and dimmable backlight from your own driver |
 | E. Finished product | 10 to 11 | Pi and display | Touch and picture work together and survive reboots |
 | F. Optional | 12 to 13 | Pi 3B+; none | Second board; a patch for mainline Linux |
+| G. Daily use | 14 | Pi and display | Steady picture after the screen was off; a tap wakes it |
 
 Stage A carries no hardware risk: nothing is connected to the display until step 4.
 
@@ -80,6 +81,14 @@ Step 7 exists so that step 8 has only one thing left to get right. If step 8 sho
 |---|---|---|---|---|
 | 12. Port to the Pi 3B+ (dropped 2026-12-29) | How a different clock source changes the timing choice | A second video mode | The same picture on the 3B+ | Clock reading, timing used, photo |
 | 13. Upstream the 2-lane support | The kernel contribution process | A patch series against mainline | The patches on the mailing list | Link to the thread |
+
+### Stage G: Daily use
+
+Added on 2026-12-29, after trying the display with Ubuntu Desktop.
+
+| Step | You learn | You build | You show | Evidence saved |
+|---|---|---|---|---|
+| 14. Screen off and wake by tap | Why an LCD must be driven all the time; blind tests; virtual input devices; a systemd service | A self-driving mode in `04-panel/`; `06-touch-wake/` | No shaking after the screen was off; a tap wakes it | Blind test rounds; kernel log of an off, a tap and an on |
 
 ## Choices made in this plan
 

@@ -1,0 +1,13 @@
+Single off/on runs on 2026-12-29, in order. The same grid picture unless noted.
+In every run the display board kept its 5 V.
+
+driver                         how the screen went off       dark    seen when it came back
+as in step 11                  through the driver            20 s    vigorous shaking, fading over a minute or two
+as in step 11                  datasheet off-order by hand   20 s    vigorous shaking
+datasheet order on and off     through the driver            20 s    shaking
+datasheet order on and off     backlight only, video on      20 s    no shaking
+self-driving, switched on      through the driver            20 s    no shaking
+self-driving, switched off     through the driver            20 s    no shaking   <- the exception
+self-driving, switched on      desktop's own screen blank    61 s    no shaking
+
+After a power cut (all voltages gone, login screen instead of the grid): no flicker.

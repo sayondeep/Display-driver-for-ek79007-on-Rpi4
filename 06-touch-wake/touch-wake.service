@@ -1,0 +1,12 @@
+[Unit]
+Description=Wake the screen when the touch display is tapped
+# At boot the touch screen may appear late: keep trying, never give up.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/bin/touch-wake
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
