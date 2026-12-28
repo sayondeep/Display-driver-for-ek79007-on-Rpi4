@@ -1,0 +1,6 @@
+Before: finger on the red box, at the top left of the picture
+touch:  /dev/input/event0 (10-005d Goodix Capacitive TouchScreen)
+screen: 1024 x 600, touch: 1024 x 600
+finger 0 down at 1002, 588
+finger 0 down at 993, 577
+finger 0 down at 963, 425

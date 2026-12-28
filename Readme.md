@@ -4,7 +4,7 @@ This project brings up the 7-inch touch display from the ESP32-P4-Function-EV-Bo
 
 ## Status
 
-The display shows a steady picture from the Pi through our own kernel driver, at 1024 × 600 and 60 Hz, and it comes back after a reboot. Touch works, but its direction has not been matched to the picture yet. The backlight can be dimmed from Linux and goes off when the screen blanks.
+The display shows a steady picture from the Pi through our own kernel driver, at 1024 × 600 and 60 Hz, and it comes back after a reboot. Touch works across the whole screen and matches the picture. The backlight can be dimmed from Linux and goes off when the screen blanks.
 
 The driver contains one workaround: it changes three bits in the Pi 4's DSI hardware, because the panel rejects the Pi's normal video signal. See entries 22, 25 and 26 of the [learning log](docs/learning-log.md).
 
@@ -15,7 +15,7 @@ The driver contains one workaround: it changes three bits in the Pi 4's DSI hard
 | B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Done, without voltage measurements |
 | C. Touch input | 6 | Done |
 | D. Display: driver skeleton, first picture, backlight | 7 to 9 | Done |
-| E. Finished product: touch and picture together, survives reboots | 10 to 11 | Not started |
+| E. Finished product: touch and picture together, survives reboots | 10 to 11 | Step 10 done; step 11 next |
 | F. Optional: Pi 3B+ port, upstream patch | 12 to 13 | Not started |
 
 A step counts as done only when its result has been shown working and its evidence is saved in `evidence/`.
@@ -43,7 +43,7 @@ Code folders are numbered in the order they are developed. Each holds its source
 | [02-gpio-demo/](02-gpio-demo/) | Small driver bound from the device tree, and its overlay | Built, loaded and bound on the Pi |
 | [03-touch/](03-touch/) | Touch overlay | Installed and working on the Pi |
 | [04-panel/](04-panel/) | Panel driver module for the EK79007, and its overlay | Installed and working on the Pi |
-| `05-touch-paint/` | Finger-paint test program | Added in step 10 |
+| `05-touch-paint/` | Finger-paint test program | Working on the Pi |
 | `evidence/` | Saved command output and photos, one folder per finished step, numbered by step | Added as steps finish |
 | [docs/](docs/) | Plan, development steps and learning log | Present |
 

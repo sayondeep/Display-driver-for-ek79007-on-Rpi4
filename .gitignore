@@ -13,3 +13,6 @@ Module.symvers
 
 # macOS
 .DS_Store
+
+# Program built in step 10
+05-touch-paint/touch-paint

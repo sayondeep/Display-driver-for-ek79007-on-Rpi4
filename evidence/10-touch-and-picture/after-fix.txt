@@ -1,0 +1,15 @@
+touch:  /dev/input/event0 (10-005d Goodix Capacitive TouchScreen)
+screen: 1024 x 600, touch: 1024 x 600
+finger 0 down at 35, 5
+finger 0 down at 525, 124
+finger 0 down at 687, 67
+finger 0 down at 56, 476
+finger 0 down at 105, 274
+finger 0 down at 63, 365
+finger 0 down at 210, 323
+finger 0 down at 373, 285
+finger 0 down at 459, 324
+finger 0 down at 543, 324
+finger 0 down at 643, 433
+finger 0 down at 738, 434
+finger 0 down at 748, 528

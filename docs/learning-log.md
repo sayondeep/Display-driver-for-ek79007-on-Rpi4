@@ -759,11 +759,41 @@ One warning about numbers: an earlier count said only 7 starts in 10 were good. 
 
 ---
 
+## Entry 28: Touch and picture agree, after turning the touch by 180° (2026-12-29)
+
+**What we learned:** With a picture on the screen, the open question from entry 20 has an answer. A finger on the red box at the top left of the picture was reported at (1002, 588), the bottom right. So the touch really is turned by 180° compared with the picture; the display was not held upside down.
+
+Two lines in the touch overlay fix it, with no new code:
+
+```
+touchscreen-inverted-x;
+touchscreen-inverted-y;
+```
+
+These are standard names that many touch drivers in Linux understand, including `goodix_ts`. The driver then reports corrected positions, so every program gets them right, not just ours.
+
+Espressif's code for the ESP32-P4 turns both the touch and the picture. On the Pi the picture is already the right way up, so only the touch needs it. The guess in entry 20, that the two already agreed, was wrong.
+
+**How a program draws without a desktop** ([05-touch-paint/touch-paint.c](../05-touch-paint/touch-paint.c)):
+
+| Step | How |
+|---|---|
+| Find the touch screen | Look for its name under `/dev/input/`; the number in `event0` can change between boots |
+| Read touches | Each `read()` gives one small change. `SYN_REPORT` marks a complete update, and only then is it safe to draw |
+| Follow several fingers | `ABS_MT_SLOT` says which finger the next values belong to. Values that did not change are not sent, so the program has to remember them |
+| Draw | Map `/dev/fb0` into memory; writing a number there changes a pixel |
+| Keep the text console away | Set the console to graphics mode, and back to text mode at the end |
+
+**How we know:** Measured: [before-fix.txt](../evidence/10-touch-and-picture/before-fix.txt) and [after-fix.txt](../evidence/10-touch-and-picture/after-fix.txt). Seen by eye: the line stays under the finger. The corner marks reach within about 5 pixels of the edges: [corners.txt](../evidence/10-touch-and-picture/corners.txt).
+
+**What it changes:** The touch overlay is now final. The screen's memory can be copied and saved as a picture, which gives evidence without a photo.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |
 |---|---|
-| Does the touch orientation match the picture? | Compare them once there is a picture, steps 8 and 10 |
 | Why does the panel reject the Pi's wake-ups when a sync or picture packet comes first? | No register setting helps (entry 25). Needs an oscilloscope or logic analyser on the link |
 | Why does the backlight pin sit at 0 V when wired but not driven, although the light is on when it is unconnected? | Look at the adapter schematic again, or measure the pin with a multimeter |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |

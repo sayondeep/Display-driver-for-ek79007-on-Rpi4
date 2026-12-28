@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * Step 6 of docs/development-steps.md.
+ * Steps 6 and 10 of docs/development-steps.md.
  *
  * Describes the GT911 touch chip on the display's ribbon cable. The kernel's
  * own Goodix driver (goodix_ts) binds to it, so this step needs no driver.
@@ -37,6 +37,13 @@
 				 * No "interrupts" property: INT_TP is not wired, so
 				 * the driver polls the chip about 60 times a second.
 				 */
+
+				/*
+				 * The touch layer is turned by 180 degrees compared
+				 * with the picture. Reversing both axes turns it back.
+				 */
+				touchscreen-inverted-x;
+				touchscreen-inverted-y;
 			};
 		};
 	};

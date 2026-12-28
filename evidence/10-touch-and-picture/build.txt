@@ -1,0 +1,1 @@
+cc -O2 -Wall -Wextra    touch-paint.c   -o touch-paint

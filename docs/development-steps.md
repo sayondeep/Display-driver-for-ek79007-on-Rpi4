@@ -4,7 +4,7 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Steps 1 to 9 have been run on the real board and passed. Everything from step 10 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 to 10 have been run on the real board and passed. Everything from step 11 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
@@ -18,7 +18,7 @@ Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` w
 | 7 | Panel driver skeleton | Done 2026-12-28, [evidence](../evidence/07-panel-skeleton/) |
 | 8 | First picture | Done 2026-12-28 (no photo), [evidence](../evidence/08-first-picture/) |
 | 9 | Backlight control | Done 2026-12-29 (no photos), [evidence](../evidence/09-backlight/) |
-| 10 | Touch and picture together | Not started |
+| 10 | Touch and picture together | Done 2026-12-29, [evidence](../evidence/10-touch-and-picture/) |
 | 11 | Survives reboots and updates | Not started |
 | 12 | Port to the Pi 3B+ (optional) | Not started |
 | 13 | Upstream the 2-lane support (optional) | Not started |
@@ -627,25 +627,30 @@ Files added to the repository in this step: `05-touch-paint/touch-paint.c`, `05-
    make 2>&1 | tee $E/build.txt
    ```
 
-2. Run it, then draw on the screen. Trace the screen's edges and both diagonals. Press Ctrl-C to stop:
+2. Run it, touch the red box at the top left, then write something and touch all four corners. Press Ctrl-C to stop:
 
    ```
-   sudo ./touch-paint
+   sudo ./touch-paint | tee $E/corners.txt
    ```
 
-   Take a photo or a short video.
-
-3. If the line appears mirrored, rotated or offset from the finger, correct the axis properties in the touch overlay (see step 6), reinstall it, reboot, and repeat.
-
-4. Record the final coordinates at the four corners:
+   To save the drawing, copy the screen's memory from a second SSH session before you press Ctrl-C. The file holds raw pixels: 1024 x 600, 16 bits each (RGB565).
 
    ```
-   sudo evtest | tee $E/evtest-corners.txt
+   sudo head -c 1228800 /dev/fb0 > /tmp/screen.raw
+   ```
+
+3. The touch overlay already has the two lines our display needed, `touchscreen-inverted-x` and `touchscreen-inverted-y`. If you installed it before they were added, reinstall it and reboot:
+
+   ```
+   cd ~/Rpi3-P4-Display/03-touch
+   dtc -@ -I dts -O dtb -o p4-display-touch.dtbo p4-display-touch-overlay.dts
+   sudo cp p4-display-touch.dtbo /boot/firmware/overlays/
+   sudo reboot
    ```
 
 **Done when:** the drawn line stays under the finger across the whole screen, including the corners.
 
-**Evidence:** `build.txt`, `evtest-corners.txt`, a photo or video of the drawing, and any axis properties that were needed in the folder's `README.md`.
+**Evidence:** `build.txt`, `corners.txt`, a picture of the drawing, and the axis properties that were needed in the folder's `README.md`.
 
 ---
 
