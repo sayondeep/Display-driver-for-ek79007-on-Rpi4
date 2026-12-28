@@ -1,0 +1,15 @@
+# Kernel module build output
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+.tmp_versions/
+modules.order
+Module.symvers
+
+# Compiled device tree overlays
+*.dtbo
+
+# macOS
+.DS_Store

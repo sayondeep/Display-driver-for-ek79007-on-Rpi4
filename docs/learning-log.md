@@ -1,0 +1,162 @@
+# Learning log
+
+A dated record of what was learned and decided, newest entries at the bottom. Each entry says how the fact was established, so a later reader can tell a measurement from an assumption.
+
+| Label | Meaning |
+|---|---|
+| **Measured** | Read from the real board or instrument |
+| **From source** | Read in a datasheet, schematic or kernel source file |
+| **Assumed** | Believed true, not yet checked |
+
+To add an entry, copy this template:
+
+```
+## Entry N: <one-line finding> (YYYY-MM-DD)
+
+**What we learned:** ...
+**How we know:** Measured / From source / Assumed, with the file, command or link.
+**What it changes:** ...
+```
+
+---
+
+## Terms used in this project
+
+| Term | Meaning |
+|---|---|
+| MIPI DSI | The serial display link between the Pi and the panel. It carries both pixel data and commands |
+| Lane | One differential pair of DSI data wires. More lanes means more bandwidth |
+| DCS command | A standard or vendor command sent to the panel over DSI, for example "sleep out" |
+| Panel driver | A small kernel driver that powers a panel up, sends its start-up commands and reports its video timing |
+| DSI host driver | The driver for the Pi's DSI transmitter (`vc4_dsi`). It already exists; the panel driver plugs into it |
+| DRM / KMS | The kernel's display framework. The panel driver and DSI host driver are both parts of it |
+| Device tree | A data file that tells the kernel which hardware is present and how it is wired |
+| Overlay | A device tree fragment added at boot through `config.txt`, used to describe add-on hardware |
+| Out-of-tree module | A kernel module built outside the kernel source tree, against the installed kernel headers |
+| Probe | The function the kernel calls when it matches a driver to a device |
+
+---
+
+## Entry 1: The display is electrically compatible with the Pi (2026-12-28)
+
+**What we learned:**
+
+- The adapter board's connector J3, the P4 main board's DSI connector and the Pi's DISPLAY connector all have the same 15-pin pinout: ground, data lane 1, ground, clock, ground, data lane 0, ground, I2C clock, I2C data, ground, 3.3 V, 3.3 V.
+- The adapter routes only 2 of the panel's 4 data lanes. The Pi connector also carries 2.
+- The ribbon's 3.3 V powers only the touch chip and pull-ups. The panel's supply rails and the backlight come from a separate 5 V input (USB-C or J6 pin 1).
+- RESET_LCD is pulled low on the adapter by 10 kΩ. The host must drive it high or the panel never leaves reset.
+- LED_CTRL is pulled high, so the backlight is on whenever 5 V is present.
+
+**How we know:** From source. Adapter schematic (ESP32-P4-HMI-SubBoard v1.2), P4 main board schematic v1.52, Raspberry Pi 3B+ and 4 reduced schematics.
+
+**What it changes:** No level shifters or adapter boards are needed. Wiring is the kit's ribbon plus a few jumper wires.
+
+---
+
+## Entry 2: The panel needs start-up commands, so the generic overlay is not enough (2026-12-28)
+
+**What we learned:**
+
+- The EK79007 powers up in 4-lane mode. 2-lane mode is selected by setting the `En_2lane` bit: write `0x10` to register `B2h`.
+- Espressif's ESP-IDF driver sends that write, then gamma registers `80h` to `86h`, then sleep-out, a 120 ms wait and display-on.
+- The Pi's `vc4-kms-dsi-generic` overlay sets video timing only and sends no commands.
+- Mainline Linux has a driver for another EK79007-based panel (`panel-lxd-m9189a.c`). It is fixed at 4 lanes.
+
+**How we know:** From source. EK79007AD datasheet rev 1.9 (register RB2h, page 27); `esp_lcd_ek79007.c`; the generic overlay source; the mainline driver source.
+
+**What it changes:** A custom panel driver is required. The mainline driver is the template.
+
+---
+
+## Entry 3: Link speed is constrained from both sides (2026-12-28)
+
+**What we learned:**
+
+- Required speed per lane = pixel clock × 24 bits ÷ number of lanes. With 2 lanes that is pixel clock × 12.
+- The panel's limit in 2-lane mode is 650 Mbps per lane.
+- The Pi's DSI host can only produce whole-number divisions of its clock source, and it rounds **up** to the next available speed.
+- On the Pi 4 the clock source runs at 3 GHz, giving 750, 600 and 500 Mbps as the nearby options.
+- The usual timing for this panel (1354 × 636 total at 60 Hz, 51.7 MHz) needs 620 Mbps, which would round up to 750 Mbps and exceed the panel's limit.
+- The panel accepts, at 60 Hz, a pixel clock from 40.8 to 51.2 MHz, a line length of 1114 to 1344 pixels and a frame height of 610 to 635 lines.
+
+**How we know:**
+
+- Measured: the 3 GHz clock, read on the Pi 4 from `/sys/kernel/debug/clk/clk_summary` (`plld`).
+- From source: the rounding rule, in `vc4_dsi.c` (`vc4_dsi_bridge_mode_fixup`); the panel limits, in the datasheet (features list and the 2-lane input timing table, page 37).
+- Assumed: that the Pi 3B+ clock source runs at 2 GHz.
+
+**What it changes:** The driver's video mode must have a pixel clock of at most 50 MHz, so the link lands on 600 Mbps. The exact porch values are chosen during bring-up.
+
+---
+
+## Entry 4: The kernel version decides which driver API is available (2026-12-28)
+
+**What we learned:**
+
+- Ubuntu 24.04's Pi kernel is based on Linux 6.8. It does not have the newer DSI helper functions (`mipi_dsi_dcs_write_seq_multi` and related) or `devm_drm_panel_alloc`, both of which the mainline driver uses.
+- The older equivalents are present: `mipi_dsi_dcs_write_seq`, `mipi_dsi_generic_write`, `drm_panel_init`.
+- The Pi's DSI host driver in this kernel has the same clock-rounding logic and supports sending commands in low-power mode.
+
+**How we know:** From source. `include/drm/drm_mipi_dsi.h`, `include/drm/drm_panel.h` and `vc4_dsi.c` in the Ubuntu noble `linux-raspi` tree.
+
+**What it changes:** The driver is written in the 6.8 style. A later upstream submission needs a small port to the current API.
+
+---
+
+## Entry 5: Touch needs no new driver (2026-12-28)
+
+**What we learned:**
+
+- The kernel ships a Goodix touch driver (`goodix_ts`), and it is present as a module on the board.
+- With no interrupt line described, that driver polls the chip about 60 times a second, so the INT_TP wire is optional.
+- The stock `goodix` overlay targets I2C bus 1 at address `0x14`. The display's touch chip is on the display I2C bus, which appears as bus 10 once `dtparam=i2c_csi_dsi=on` is set.
+
+**How we know:**
+
+- From source: `goodix.c` and `goodix-overlay.dts` in the 6.8 tree.
+- Measured: `modinfo goodix_ts` on the board; the `i2c_csi_dsi` parameter in the board's overlay README; the `i2c10` alias in the board's device tree.
+- Assumed: that the touch chip is a GT911. The P4 user guide does not name it.
+
+**What it changes:** Touch needs only a project-specific overlay. Step 4 of the development steps confirms the chip and address first.
+
+---
+
+## Entry 6: Board and operating system decisions (2026-12-28)
+
+**What we learned:**
+
+- The first plan was a Pi 3B+ with Raspberry Pi OS Lite (64-bit) on an SD card.
+- The board that was actually booted is a Pi 4 Model B (8 GB) with Ubuntu Server 24.04.5 LTS on a USB drive, kernel 6.8.0-1064-raspi. It was thought to be running the Desktop edition; it is Server.
+- Ubuntu lists the 3B+ as Server-supported only, on 22.04, 24.04 and 26.04.
+
+**How we know:** Measured: `/proc/device-tree/model`, `/etc/os-release`, `uname -r` and the installed package list on the board. From source: Ubuntu's Raspberry Pi support matrix.
+
+**What it changes:** The Pi 4 is the project board. It has the same display connector and more memory, and Ubuntu 24.04 matches the other projects it is used for. The 3B+ becomes an optional port at the end.
+
+**Lesson:** read the board's identity from the board before planning around it.
+
+---
+
+## Entry 7: The two ribbon cable types are not interchangeable (2026-12-28)
+
+**What we learned:**
+
+- The P4 kit has two 15-pin ribbons. The "reverse direction" one (contacts on opposite faces at the two ends) is for the display; the "forward" one is for the camera.
+- Between two identical connectors, the wrong type mirrors the pin order. Pin 1 (ground) would meet pin 15 (3.3 V).
+
+**How we know:** From source: the P4 user guide states which cable is for which port. Assumed: the mirroring consequence is reasoned from the connector geometry, not tested.
+
+**What it changes:** Step 3 of the development steps has a multimeter check to do before the first power-up.
+
+---
+
+## Open questions
+
+| Question | How it will be answered |
+|---|---|
+| Is the touch chip a GT911, and at which address? | `i2cdetect` in step 4 |
+| Does the Pi have pull-up resistors on the display I2C lines? | Same scan; if nothing answers, measure the lines |
+| Which exact porch values give a stable picture at 600 Mbps? | Bring-up in step 6 |
+| Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
+| Do custom `.dtbo` files survive an Ubuntu kernel update? | Check after the first update, step 8 |
+| Does the Pi 3B+ clock source run at 2 GHz? | Read `clk_summary` on a 3B+, step 9 |
