@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Step 3 of docs/development-steps.md.
+ *
+ * Adds one device to the device tree. It has no hardware of its own; it
+ * exists so the p4-gpio-demo driver has something to bind to.
+ *
+ * Build:   dtc -@ -I dts -O dtb -o p4-gpio-demo.dtbo p4-gpio-demo-overlay.dts
+ * Install: copy the .dtbo to /boot/firmware/overlays/ and add
+ *          "dtoverlay=p4-gpio-demo" to /boot/firmware/config.txt
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2835";
+
+	fragment@0 {
+		/* Add the new node at the top level of the tree. */
+		target-path = "/";
+		__overlay__ {
+			p4-gpio-demo {
+				/* Must match the string in the driver's match table. */
+				compatible = "p4-display,gpio-demo";
+
+				/*
+				 * <controller pin flags>
+				 * &gpio = the Pi's GPIO controller
+				 * 17    = GPIO17, header pin 11
+				 * 0     = active high: logical 1 is 3.3 V
+				 */
+				demo-gpios = <&gpio 17 0>;
+			};
+		};
+	};
+};

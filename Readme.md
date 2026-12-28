@@ -4,13 +4,13 @@ This project brings up the 7-inch touch display from the ESP32-P4-Function-EV-Bo
 
 ## Status
 
-Planning and board setup. No driver code exists yet, and nothing has been tested with the display connected.
+Foundations are done: we can build, load and bind our own kernel driver on the Pi. The panel driver does not exist yet, and nothing has been tested with the display connected.
 
 | Stage | Steps | State |
 |---|---|---|
 | Feasibility study (datasheets, schematics, kernel sources) | 0 | Done |
-| A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Steps 1 and 2 done; step 3 next |
-| B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Not started |
+| A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Done |
+| B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Step 4 next |
 | C. Touch input | 6 | Not started |
 | D. Display: driver skeleton, first picture, backlight | 7 to 9 | Not started |
 | E. Finished product: touch and picture together, survives reboots | 10 to 11 | Not started |
@@ -33,14 +33,16 @@ A Raspberry Pi 3B+ was the original target. The same driver should work there wi
 
 All code for the project lives here. It is edited on the Mac, copied to the Pi and built there.
 
+Code folders are numbered in the order they are developed. Each holds its source, its `Makefile`, and its device tree overlay source where it has one.
+
 | Folder | Contents | State |
 |---|---|---|
-| [hello/](hello/) | First kernel module, a toolchain check | Built and loaded on the Pi |
-| `gpio-demo/` | Small driver bound from the device tree | Added in step 3 |
-| `overlays/` | Device tree overlay sources | Added in steps 3, 6, 7 and 9 |
-| `driver/` | Panel driver module for the EK79007 | Added in steps 7 and 8 |
-| `tools/` | Finger-paint test program | Added in step 10 |
-| `evidence/` | Saved command output and photos, one folder per finished step | Added as steps finish |
+| [01-hello/](01-hello/) | First kernel module, a toolchain check | Built and loaded on the Pi |
+| [02-gpio-demo/](02-gpio-demo/) | Small driver bound from the device tree, and its overlay | Built, loaded and bound on the Pi |
+| `03-touch/` | Touch overlay | Added in step 6 |
+| `04-panel/` | Panel driver module for the EK79007, and its overlay | Added in steps 7 to 9 |
+| `05-touch-paint/` | Finger-paint test program | Added in step 10 |
+| `evidence/` | Saved command output and photos, one folder per finished step, numbered by step | Added as steps finish |
 | [docs/](docs/) | Plan, development steps and learning log | Present |
 
 ## Documents

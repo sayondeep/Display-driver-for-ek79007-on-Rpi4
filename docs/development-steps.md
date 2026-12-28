@@ -4,14 +4,14 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Steps 1 and 2 have been run on the real board and passed. Everything from step 3 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 to 3 have been run on the real board and passed. Everything from step 4 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
 | 0 | Feasibility study | Done |
 | 1 | Build setup | Done 2026-12-28, [evidence](../evidence/01-build-setup/) |
 | 2 | First module | Done 2026-12-28, [evidence](../evidence/02-first-module/) |
-| 3 | A driver bound from the device tree | Not started |
+| 3 | A driver bound from the device tree | Done 2026-12-28 (pin voltage not measured), [evidence](../evidence/03-dt-bound-driver/) |
 | 4 | Wiring and power | Not started |
 | 5 | Talk to the touch chip by hand | Not started |
 | 6 | Touch input | Not started |
@@ -29,15 +29,19 @@ Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` w
 
 All code lives in this repository. Edit it on the Mac, copy it to the Pi, and build on the Pi.
 
+Code folders are numbered in the order they are developed. Each holds everything for its piece: source, `Makefile`, and its device tree overlay source (`.dts`) where it has one.
+
 | Folder | Contents | Added in |
 |---|---|---|
-| `hello/` | First kernel module | Step 2 (present) |
-| `gpio-demo/` | Small driver bound from the device tree | Step 3 |
-| `overlays/` | Device tree overlay sources (`.dts`) | Steps 3, 6, 7 and 9 |
-| `driver/` | Panel driver module | Steps 7 and 8 |
-| `tools/` | Finger-paint test program | Step 10 |
+| `01-hello/` | First kernel module | Step 2 (present) |
+| `02-gpio-demo/` | Small driver bound from the device tree, and its overlay | Step 3 (present) |
+| `03-touch/` | Touch overlay | Step 6 |
+| `04-panel/` | Panel driver module and its overlay | Steps 7 to 9 and 11 |
+| `05-touch-paint/` | Finger-paint test program | Step 10 |
 | `evidence/` | Saved output and photos, one folder per step | Each step |
 | `docs/` | Plan, these steps and the learning log | Present |
+
+The two number series are different. Code folders count pieces of code; evidence folders use the step number. So the code in `01-hello/` has its evidence in `evidence/02-first-module/`, because building it is step 2.
 
 **Sync the repository** to the Pi. On the Mac, from the repository root:
 
@@ -51,7 +55,7 @@ rsync -av --exclude .git ./ ubuntu@<pi-address>:~/Rpi3-P4-Display/
 rsync -av ubuntu@<pi-address>:~/Rpi3-P4-Display/evidence/ ./evidence/
 ```
 
-Each step starts by setting a variable `E` to its evidence folder on the Pi. Commands that produce evidence end in `| tee $E/<file>`, which shows the output and saves it. Set `E` again if you open a new SSH session.
+Each step starts by setting a variable `E` to its evidence folder on the Pi. Commands that produce evidence end in `| tee $E/<file>`, which shows the output and saves it. Set `E` again after every login or reboot, and check it with `echo $E`; a leftover value sends output to the wrong step's folder.
 
 Photos and videos are taken with a phone and copied into the same folder on the Mac.
 
@@ -117,7 +121,13 @@ The board is a Raspberry Pi 4 Model B with Ubuntu Server 24.04.5 LTS on a USB dr
 
 **Evidence:** `setup.txt`.
 
-Do not run `sudo apt upgrade` in the middle of the project. A kernel update means installing matching headers, rebooting and rebuilding the modules. Step 11 makes that automatic.
+`linux-headers-raspi` can bring in a newer kernel along with its headers. That kernel starts at the next reboot, and modules built before it must be rebuilt.
+
+To avoid further kernel changes during development, hold the kernel. Step 11 releases it:
+
+```
+sudo apt-mark hold linux-image-raspi linux-headers-raspi
+```
 
 ---
 
@@ -125,7 +135,7 @@ Do not run `sudo apt upgrade` in the middle of the project. A kernel update mean
 
 **Goal:** prove the toolchain works by building, loading and unloading a module that only prints a message.
 
-The code is in [hello/](../hello/): `hello.c` and a `Makefile`. The `Makefile` names the module (`obj-m += hello.o`) and hands the rest to the kernel's own build system.
+The code is in [01-hello/](../01-hello/): `hello.c` and a `Makefile`. The `Makefile` names the module (`obj-m += hello.o`) and hands the rest to the kernel's own build system.
 
 1. Sync the repository to the Pi.
 
@@ -133,7 +143,7 @@ The code is in [hello/](../hello/): `hello.c` and a `Makefile`. The `Makefile` n
 
    ```
    E=~/Rpi3-P4-Display/evidence/02-first-module; mkdir -p $E
-   cd ~/Rpi3-P4-Display/hello
+   cd ~/Rpi3-P4-Display/01-hello
    make 2>&1 | tee $E/build.txt
    ```
 
@@ -174,14 +184,14 @@ This kernel checks module signatures but does not require them, so the unsigned 
 
 Nothing is connected to the display yet. The pin is GPIO17 (header pin 11), the one the panel driver will later use for reset.
 
-Files added to the repository in this step: `gpio-demo/p4-gpio-demo.c`, `gpio-demo/Makefile`, `overlays/p4-gpio-demo-overlay.dts`.
+The code is in [02-gpio-demo/](../02-gpio-demo/) (`p4-gpio-demo.c`, a `Makefile` and the overlay source [p4-gpio-demo-overlay.dts](../02-gpio-demo/p4-gpio-demo-overlay.dts)).
 
 What the pieces do:
 
 | Piece | Role |
 |---|---|
-| Overlay | Declares a device with a `compatible` string and a `reset-gpios` property pointing at GPIO17 |
-| Driver | Lists the same `compatible` string. Its probe function claims the pin and drives it high; removing the driver releases it |
+| Overlay | Declares a device with the `compatible` string `p4-display,gpio-demo` and a `demo-gpios` property pointing at GPIO17 |
+| Driver | Lists the same `compatible` string. Its probe function claims the pin and drives it high; removing the driver drives it low and releases it |
 
 1. Sync the repository to the Pi.
 
@@ -189,7 +199,7 @@ What the pieces do:
 
    ```
    E=~/Rpi3-P4-Display/evidence/03-dt-bound-driver; mkdir -p $E
-   cd ~/Rpi3-P4-Display/gpio-demo
+   cd ~/Rpi3-P4-Display/02-gpio-demo
    make 2>&1 | tee $E/build.txt
    ```
 
@@ -197,7 +207,7 @@ What the pieces do:
 
    ```
    sudo cp /boot/firmware/config.txt /boot/firmware/config.txt.orig
-   cd ~/Rpi3-P4-Display/overlays
+   cd ~/Rpi3-P4-Display/02-gpio-demo
    dtc -@ -I dts -O dtb -o p4-gpio-demo.dtbo p4-gpio-demo-overlay.dts
    sudo cp p4-gpio-demo.dtbo /boot/firmware/overlays/
    echo 'dtoverlay=p4-gpio-demo' | sudo tee -a /boot/firmware/config.txt
@@ -209,26 +219,39 @@ What the pieces do:
    ```
    E=~/Rpi3-P4-Display/evidence/03-dt-bound-driver
    ls /sys/bus/platform/devices/ | grep -i demo | tee $E/device.txt
+   ls /sys/bus/platform/devices/p4-gpio-demo/ | tee $E/device-before.txt
    sudo gpioinfo gpiochip0 | grep -E "line +17:" | tee $E/gpio-before.txt
    ```
 
-   Measure header pin 11 against ground: about 0 V.
+   There is no `driver` entry in the second listing. Measure header pin 11 against ground: about 0 V.
+
+   Check that the module still matches the running kernel, because the reboot may have started a newer one:
+
+   ```
+   uname -r
+   modinfo -F vermagic ~/Rpi3-P4-Display/02-gpio-demo/p4-gpio-demo.ko
+   ```
+
+   If the versions differ, run `make clean` and `make` again. Loading the old module fails with "Invalid module format".
 
 5. Load the driver and look again:
 
    ```
-   sudo insmod ~/Rpi3-P4-Display/gpio-demo/p4-gpio-demo.ko
+   sudo insmod ~/Rpi3-P4-Display/02-gpio-demo/p4-gpio-demo.ko
+   ls -l /sys/bus/platform/devices/p4-gpio-demo/ | tee $E/device-loaded.txt
    sudo gpioinfo gpiochip0 | grep -E "line +17:" | tee $E/gpio-loaded.txt
+   sudo grep -i "GPIO17" /sys/kernel/debug/gpio | tee $E/level-loaded.txt
    ```
 
-   Measure header pin 11: about 3.3 V. The `gpioinfo` line now names your driver as the pin's user.
+   Measure header pin 11: about 3.3 V. The `gpioinfo` line now reads `"p4-gpio-demo"` and `output` where it read `unused` and `input`.
 
 6. Unload it and save the log:
 
    ```
    sudo rmmod p4-gpio-demo
+   ls /sys/bus/platform/devices/p4-gpio-demo/ | tee $E/device-after.txt
    sudo gpioinfo gpiochip0 | grep -E "line +17:" | tee $E/gpio-after.txt
-   sudo dmesg | grep -i "gpio-demo" | tee $E/dmesg.txt
+   sudo dmesg | grep -i -E "gpio.demo" | tee $E/dmesg.txt
    ```
 
 7. Remove the overlay line again, so the pin is free for the panel driver later:
@@ -239,7 +262,7 @@ What the pieces do:
 
 **Done when:** the log shows your probe and remove messages, `gpioinfo` shows the pin owned by your driver only while it is loaded, and the meter agrees.
 
-**Evidence:** `build.txt`, `device.txt`, `gpio-before.txt`, `gpio-loaded.txt`, `gpio-after.txt`, `dmesg.txt`, and the two voltage readings in the folder's `README.md`.
+**Evidence:** `build.txt`, `device.txt`, `device-before.txt`, `gpio-before.txt`, `device-loaded.txt`, `gpio-loaded.txt`, `level-loaded.txt`, `device-after.txt`, `gpio-after.txt`, `dmesg.txt`, and the two voltage readings in the folder's `README.md`.
 
 ---
 
@@ -351,14 +374,14 @@ If nothing appears, check the ribbon seating and the 3.3 V on the adapter, then 
 
 The kernel already ships a Goodix driver (`goodix_ts`). The stock `goodix` overlay targets a different I2C bus and address, so this project adds its own overlay.
 
-Files added to the repository in this step: `overlays/p4-display-touch-overlay.dts`.
+Files added to the repository in this step: `03-touch/p4-display-touch-overlay.dts`.
 
 1. Sync the repository to the Pi.
 
 2. Compile and install the overlay:
 
    ```
-   cd ~/Rpi3-P4-Display/overlays
+   cd ~/Rpi3-P4-Display/03-touch
    dtc -@ -I dts -O dtb -o p4-display-touch.dtbo p4-display-touch-overlay.dts
    sudo cp p4-display-touch.dtbo /boot/firmware/overlays/
    echo 'dtoverlay=p4-display-touch' | sudo tee -a /boot/firmware/config.txt
@@ -393,7 +416,7 @@ If the axes are swapped or mirrored, that is fixed with properties in the overla
 
 The skeleton is a DSI driver that registers a panel and reports one video mode. It does not yet reset the panel or send it any commands.
 
-Files added to the repository in this step: `driver/panel-ek79007.c`, `driver/Makefile`, `overlays/p4-display-panel-overlay.dts`.
+Files added to the repository in this step: `04-panel/panel-ek79007.c`, `04-panel/Makefile`, `04-panel/p4-display-panel-overlay.dts`.
 
 | Setting | Value | Source |
 |---|---|---|
@@ -408,7 +431,7 @@ Files added to the repository in this step: `driver/panel-ek79007.c`, `driver/Ma
 
    ```
    E=~/Rpi3-P4-Display/evidence/07-panel-skeleton; mkdir -p $E
-   cd ~/Rpi3-P4-Display/driver
+   cd ~/Rpi3-P4-Display/04-panel
    make 2>&1 | tee $E/build.txt
    ```
 
@@ -424,7 +447,7 @@ Files added to the repository in this step: `driver/panel-ek79007.c`, `driver/Ma
 4. Compile and install the overlay:
 
    ```
-   cd ~/Rpi3-P4-Display/overlays
+   cd ~/Rpi3-P4-Display/04-panel
    dtc -@ -I dts -O dtb -o p4-display-panel.dtbo p4-display-panel-overlay.dts
    sudo cp p4-display-panel.dtbo /boot/firmware/overlays/
    echo 'dtoverlay=p4-display-panel' | sudo tee -a /boot/firmware/config.txt
@@ -468,7 +491,7 @@ Keep an HDMI monitor or the SSH session available; the display may stay black on
 1. Sync the repository to the Pi, then rebuild, reinstall and reboot:
 
    ```
-   cd ~/Rpi3-P4-Display/driver
+   cd ~/Rpi3-P4-Display/04-panel
    make
    sudo make -C /lib/modules/$(uname -r)/build M=$PWD modules_install
    sudo depmod -a
@@ -551,13 +574,13 @@ Until this step the backlight runs at full brightness, because the adapter pulls
 
 **Goal:** a line appears on the screen under your finger.
 
-Files added to the repository in this step: `tools/touch-paint.c`, `tools/Makefile`. The program reads touch events from the input device and draws to the screen's framebuffer. It needs no desktop.
+Files added to the repository in this step: `05-touch-paint/touch-paint.c`, `05-touch-paint/Makefile`. The program reads touch events from the input device and draws to the screen's framebuffer. It needs no desktop.
 
 1. Sync the repository to the Pi and build:
 
    ```
    E=~/Rpi3-P4-Display/evidence/10-touch-and-picture; mkdir -p $E
-   cd ~/Rpi3-P4-Display/tools
+   cd ~/Rpi3-P4-Display/05-touch-paint
    make 2>&1 | tee $E/build.txt
    ```
 
@@ -587,7 +610,7 @@ Files added to the repository in this step: `tools/touch-paint.c`, `tools/Makefi
 
 **Goal:** the display and touch work after a cold boot with no manual steps, and the driver is rebuilt automatically when the kernel is updated.
 
-Files added to the repository in this step: `driver/dkms.conf`. DKMS is the standard tool that rebuilds out-of-tree modules for each new kernel.
+Files added to the repository in this step: `04-panel/dkms.conf`. DKMS is the standard tool that rebuilds out-of-tree modules for each new kernel.
 
 1. Confirm the final `config.txt` lines:
 
@@ -596,11 +619,11 @@ Files added to the repository in this step: `driver/dkms.conf`. DKMS is the stan
    grep -n -E "p4-display|i2c_csi_dsi|audio" /boot/firmware/config.txt | tee $E/config.txt
    ```
 
-2. Register the driver with DKMS. The name and version come from `dkms.conf`:
+2. If the kernel was held in step 1, release it with `sudo apt-mark unhold linux-image-raspi linux-headers-raspi`. Then register the driver with DKMS. The name and version come from `dkms.conf`:
 
    ```
    sudo apt install -y dkms
-   sudo dkms add ~/Rpi3-P4-Display/driver
+   sudo dkms add ~/Rpi3-P4-Display/04-panel
    sudo dkms install panel-ek79007/<version>
    dkms status | tee $E/dkms.txt
    ```

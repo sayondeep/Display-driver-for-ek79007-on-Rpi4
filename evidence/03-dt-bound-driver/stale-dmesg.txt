@@ -1,0 +1,2 @@
+[   22.306460] bcmgenet fd580000.ethernet eth0: Link is Up - 1Gbps/Full - flow control rx/tx
+[  931.511289] p4_gpio_demo: disagrees about version of symbol module_layout

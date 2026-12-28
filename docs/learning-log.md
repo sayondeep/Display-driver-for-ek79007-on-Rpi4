@@ -156,7 +156,7 @@ To add an entry, copy this template:
 
 - A module is built against the headers of one specific kernel. The headers package installs the kernel's build system at `/usr/src/linux-headers-<version>`, and `/lib/modules/<version>/build` is a link to it. Every module build in this project points at that link.
 - The kernel reports the compiler it was built with in `/proc/version`. Here it is GCC 13.3.0, the same version the Pi now has, which is what a module build wants.
-- `linux-headers-raspi` is a "follow the latest" package. It installed headers for `6.8.0-1068`, while the Pi is running `6.8.0-1064`. So a newer kernel is available, and Ubuntu may install it on its own through automatic security updates.
+- `linux-headers-raspi` is a "follow the latest" package. It installed headers for `6.8.0-1068`, while the Pi is running `6.8.0-1064`. So a newer kernel is available, and Ubuntu may install it on its own through automatic security updates. *(Corrected in entry 11: our own install command had already installed it.)*
 
 **How we know:** Measured. [evidence/01-build-setup/](../evidence/01-build-setup/): `setup.txt` and `tools.txt`.
 
@@ -169,7 +169,7 @@ To add an entry, copy this template:
 
 ## Entry 9: How the hello module and its Makefile work (2026-12-28)
 
-Notes from walking through [hello/hello.c](../hello/hello.c) and [hello/Makefile](../hello/Makefile) before running step 2.
+Notes from walking through [01-hello/hello.c](../01-hello/hello.c) and [01-hello/Makefile](../01-hello/Makefile) before running step 2.
 
 **What we learned:**
 
@@ -222,7 +222,7 @@ What happens on load and unload:
 | `sudo insmod hello.ko` | Checks the version stamp and the signature, copies the code into kernel memory, connects the module's calls to the kernel's own functions, then calls `hello_init` |
 | `sudo rmmod hello` | Calls `hello_exit`, then frees the module's memory |
 
-**How we know:** From source: the two files in `hello/` and how the kernel's build system treats them. Measured: the three build stages appear as `CC`, `MODPOST` and `LD` in [evidence/02-first-module/build.txt](../evidence/02-first-module/build.txt).
+**How we know:** From source: the two files in `01-hello/` and how the kernel's build system treats them. Measured: the three build stages appear as `CC`, `MODPOST` and `LD` in [evidence/02-first-module/build.txt](../evidence/02-first-module/build.txt).
 
 **What it changes:** Every driver in this project has this same outline. The difference is that a driver's init registers the driver with a subsystem, where this one only prints. The Makefile for each later module is this one with a different name on the `obj-m` line.
 
@@ -233,7 +233,7 @@ What happens on load and unload:
 **What we learned:**
 
 - The build has three stages, visible in the output: `CC` compiles `hello.c`, `MODPOST` generates the metadata file, `LD` links `hello.ko`.
-- `vermagic` is the kernel version stamp inside the module. Ours reads `6.8.0-1064-raspi SMP preempt mod_unload modversions aarch64`.
+- `vermagic` is the kernel version stamp inside the module. Ours reads `6.8.0-1064-raspi SMP preempt mod_unload modversions aarch64`. *(Entry 12 explains which part of it the kernel really checks.)*
 - Loading any module built outside the kernel tree marks the kernel as "tainted" and logs it once: `hello: loading out-of-tree module taints kernel`. Taint is a flag for people reading bug reports; it does not change how the kernel runs.
 - The predicted "module verification failed" warning did not appear. The prediction was wrong about this board: the kernel prints that message once per boot, and an unsigned module shipped by Ubuntu (`vc_sm_cma`) had already triggered it at 34 seconds.
 - Two build messages are harmless. "The compiler differs" compares name and version text, and both compilers are GCC 13.3.0. "Skipping BTF generation" is about optional debugging information.
@@ -245,6 +245,153 @@ What happens on load and unload:
 - A missing warning is worth checking, not assuming. Here the check took one `dmesg` search.
 - Unsigned modules load on this board (`sig_enforce` is `N`), so module signing is not needed for this project.
 - The same build messages will appear for every module we build; they can be ignored.
+
+---
+
+## Entry 11: The driver and the device description are separate, and meet in the kernel (2026-12-28)
+
+Notes from the first half of step 3: the overlay is installed and the Pi has rebooted, but the driver is not loaded yet.
+
+**What we learned:**
+
+Step 3 builds two files with two tools:
+
+| Command | Input | Output | What it is |
+|---|---|---|---|
+| `make` | `p4-gpio-demo.c` | `p4-gpio-demo.ko` | The driver: code the kernel runs |
+| `dtc` | `p4-gpio-demo-overlay.dts` | `p4-gpio-demo.dtbo` | The device description: data, no code |
+
+What happens at boot with `dtoverlay=p4-gpio-demo` in `config.txt`:
+
+1. The Pi's firmware starts before Linux. It reads `config.txt` and loads the board's base device tree.
+2. It loads our `.dtbo` and merges the node into that tree. The `&gpio` reference becomes the number (phandle) of the real GPIO controller.
+3. It starts the kernel and hands it the merged tree, visible at `/proc/device-tree`.
+4. The kernel creates a platform device for our node, because the node has a `compatible` string.
+5. No driver for that string is registered, so the device waits. The `.ko` in the home folder plays no part in the boot.
+
+Loading the driver later completes the match: the kernel compares its `compatible` list with the waiting device and calls `probe`.
+
+How to check each stage:
+
+| Question | Command | Result on the board |
+|---|---|---|
+| Is the overlay requested? | `grep -n p4-gpio-demo /boot/firmware/config.txt` | `61:dtoverlay=p4-gpio-demo` |
+| Was it applied? | `tr -d '\0' < /proc/device-tree/p4-gpio-demo/compatible; echo` | `p4-display,gpio-demo` |
+| Was a device created? | `ls /sys/bus/platform/devices/p4-gpio-demo/` | The folder exists |
+| Does it have a driver? | Look for an entry named `driver` in that folder | None yet |
+
+The second check matters most. The first shows only that we asked for the overlay.
+
+**What went wrong:**
+
+- The reboot also changed the kernel, from `6.8.0-1064` to `6.8.0-1068`. Installing `linux-headers-raspi` in step 1 had brought in the new kernel as well, and this was the first reboot since. Entry 8 guessed that automatic updates would do this; the cause was our own install command. The `.ko` built before the reboot is stamped for 1064 and must be rebuilt.
+- The line that sets `E` for step 3 was skipped, so the build output went into step 2's evidence folder on the Pi and overwrote its `build.txt`. The original was safe in git.
+
+**How we know:** Measured, on the Pi: the commands above, the first number in `demo-gpios` (`7`) matching the GPIO controller's phandle, `uname -r`, the module's `vermagic`, the apt log and the shell history. The firmware's part in items 1 to 3 is general knowledge of how the Pi boots; we observed only its result.
+
+**What it changes:**
+
+- Run `uname -r` after every reboot, and rebuild if it changed.
+- Run `echo $E` before saving evidence. It is lost at every logout and reboot.
+
+---
+
+## Entry 12: A kernel update breaks a hand-built module, and why (2026-12-28)
+
+**What we learned:**
+
+After the reboot into `6.8.0-1068`, we tried to load the module built for `6.8.0-1064`. The kernel refused it:
+
+```
+insmod: ERROR: could not insert module p4-gpio-demo.ko: Invalid module format
+p4_gpio_demo: disagrees about version of symbol module_layout
+```
+
+The refusal was predicted, but the reason was not. We expected a complaint about the version text. The kernel has two checks:
+
+| Check | What it compares |
+|---|---|
+| Symbol versions (`modversions`) | A checksum for each kernel function or structure the module uses. `module_layout` covers the kernel's core module structures |
+| `vermagic` | Text: the kernel version plus some build options |
+
+The checksum check runs first, and it failed. When a module carries checksums, the kernel also skips the version number at the start of `vermagic` and compares only the build options after it. So the text "1064" was never the deciding factor. A checksum mismatch matters because the module could read or write the wrong place in kernel memory.
+
+Rebuilding with `make clean` and `make` against the 1068 headers fixed it.
+
+**What this means for the display driver:** a driver built and installed by hand stops loading after a kernel update, at the next reboot. The Pi still boots, but the screen stays black. Installed modules live in `/lib/modules/<version>/`, so a new kernel does not even look at the old kernel's copy. Drivers shipped by Ubuntu are unaffected, because each kernel package has its own build of them.
+
+| Solution | How it works | In this project |
+|---|---|---|
+| DKMS | Keeps the source on the Pi and rebuilds the driver whenever a kernel is installed | Step 11 |
+| Driver in mainline Linux | Built with every kernel | Step 13, optional |
+| Hold the kernel | Stops kernel updates, including security fixes | During development only |
+
+DKMS needs headers for each new kernel, which `linux-headers-raspi` provides. It repeats the build but cannot adapt the code: if a kernel function changes, the driver must be edited.
+
+To hold the kernel, and to release it again in step 11:
+
+```
+sudo apt-mark hold linux-image-raspi linux-headers-raspi
+sudo apt-mark unhold linux-image-raspi linux-headers-raspi
+```
+
+**How we know:**
+
+- Measured: `stale-insmod.txt` and `stale-dmesg.txt` in [evidence/03-dt-bound-driver/](../evidence/03-dt-bound-driver/).
+- From source: the order of the checks (`early_mod_check` in `kernel/module/main.c`) and the skipped version number (`same_magic` in `kernel/module/version.c`), in the Ubuntu noble `linux-raspi` tree.
+- Assumed: the DKMS behaviour, until step 11 tests it.
+
+**What it changes:** Step 11 is a requirement for a dependable display, not a finishing touch.
+
+---
+
+## Entry 13: The kernel matched our driver to our device and called probe (2026-12-28)
+
+**What we learned:**
+
+Loading the rebuilt module was enough to drive the pin. Before and after `sudo insmod p4-gpio-demo.ko`:
+
+| Where we looked | Before | After |
+|---|---|---|
+| Device folder in `/sys/bus/platform/devices/p4-gpio-demo/` | No `driver` entry | `driver -> .../drivers/p4-gpio-demo` |
+| `gpioinfo`, line 17 | `unused input` | `"p4-gpio-demo" output [used]` |
+| `/sys/kernel/debug/gpio` | Not recorded | `out hi` |
+| Kernel log | Nothing | `p4-gpio-demo p4-gpio-demo: probed: demo pin driven high` |
+
+- `insmod` only loads code. We never told it which device or pin to use: the kernel found the waiting device, and the overlay supplied the pin number.
+- `probe` ran less than 1 ms after the module was loaded.
+- In the log line, the first name is the driver and the second is the device.
+- The device folder has a `supplier:platform:fe200000.gpio` entry. The kernel read `demo-gpios` and worked out by itself that our device depends on the GPIO controller, so it can make sure the controller is ready first.
+- The debug file calls the pin `gpio-529`, because GPIOs are numbered across all controllers and this one starts at 512 (512 + 17). Drivers ask for a pin by name to avoid depending on that number.
+
+**How we know:** Measured. `device-before.txt`, `device-loaded.txt`, `gpio-before.txt`, `gpio-loaded.txt` and `level-loaded.txt` in [evidence/03-dt-bound-driver/](../evidence/03-dt-bound-driver/). The voltage on header pin 11 has not been measured.
+
+**What it changes:** The panel driver will bind in the same way, on the DSI bus instead of the platform bus, with its reset pin supplied by the overlay.
+
+---
+
+## Entry 14: Step 3 done; unloading the driver releases the pin (2026-12-28)
+
+**What we learned:**
+
+- `sudo rmmod p4-gpio-demo` made the kernel call `remove`, which drove the pin low. The `driver` entry disappeared from the device folder, and `gpioinfo` showed line 17 as `unused`.
+- The device stayed. It comes from the overlay, so it exists with or without a driver.
+- `remove` has no code to release the pin. The driver claimed it with `devm_gpiod_get`, so the kernel releases it once `remove` has finished.
+- Line 17 now reads `unused output`; it was `unused input` at the start. Releasing a pin gives up ownership but does not restore its earlier direction.
+
+How [02-gpio-demo/p4-gpio-demo.c](../02-gpio-demo/p4-gpio-demo.c) is put together:
+
+| Part | What it does |
+|---|---|
+| `module_platform_driver` | Replaces `module_init` and `module_exit`. It generates both, and all they do is register and unregister the driver |
+| `p4_gpio_demo_of_match` | The `compatible` strings this driver handles. The empty entry ends the list |
+| `MODULE_DEVICE_TABLE` | Stores that list in the `.ko`, so an installed module can be loaded automatically when its device appears |
+| `probe` | Called once per matching device. Gets the pin, sets it high, stores it with the device, returns 0 for success |
+| `remove` | Called when the driver or device goes away. Fetches the stored pin and drives it low |
+
+**How we know:** Measured. `device-after.txt`, `gpio-after.txt` and `dmesg.txt` in [evidence/03-dt-bound-driver/](../evidence/03-dt-bound-driver/). From source: the driver code.
+
+**What it changes:** The panel driver must put the panel into a safe state in its own code before it goes away. Automatic release does not do that.
 
 ---
 

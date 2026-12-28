@@ -1,0 +1,8 @@
+driver_override
+modalias
+of_node
+power
+subsystem
+supplier:platform:fe200000.gpio
+uevent
+waiting_for_supplier

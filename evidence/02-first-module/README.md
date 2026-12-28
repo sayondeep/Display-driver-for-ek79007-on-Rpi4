@@ -6,7 +6,7 @@
 
 ## What was run
 
-On the Pi, the commands from step 2 of [docs/development-steps.md](../../docs/development-steps.md), on the code in [hello/](../../hello/).
+On the Pi, the commands from step 2 of [docs/development-steps.md](../../docs/development-steps.md), on the code in [01-hello/](../../01-hello/). The folder was named `hello/` when this was run, which is why the saved output shows that path.
 
 ## Files
 
@@ -20,7 +20,7 @@ On the Pi, the commands from step 2 of [docs/development-steps.md](../../docs/de
 
 ## What to notice
 
-- `vermagic` reads `6.8.0-1064-raspi SMP preempt mod_unload modversions aarch64`. The kernel compares this stamp with its own before loading a module.
+- `vermagic` reads `6.8.0-1064-raspi SMP preempt mod_unload modversions aarch64`. The kernel compares the build options in this stamp with its own before loading a module. It skips the version number and relies on symbol checksums instead, as step 3 showed.
 - The build prints two messages that look like problems and are not:
   - "the compiler differs from the one used to build the kernel". Both are GCC 13.3.0. The kernel was built with a cross-compiler named `aarch64-linux-gnu-gcc-13` from one package revision earlier, and the check compares the full name and version text.
   - "Skipping BTF generation ... due to unavailability of vmlinux". BTF is optional debugging type information. Generating it needs the full kernel image, which the headers package does not include.

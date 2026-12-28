@@ -1,0 +1,4 @@
+[  931.511289] p4_gpio_demo: disagrees about version of symbol module_layout
+[ 1020.537351] p4_gpio_demo: loading out-of-tree module taints kernel.
+[ 1020.538053] p4-gpio-demo p4-gpio-demo: probed: demo pin driven high
+[ 1413.236135] p4-gpio-demo p4-gpio-demo: removed: demo pin driven low and released

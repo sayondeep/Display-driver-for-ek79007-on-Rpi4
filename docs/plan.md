@@ -37,8 +37,8 @@ Stage A carries no hardware risk: nothing is connected to the display until step
 | Step | You learn | You build | You show | Evidence saved |
 |---|---|---|---|---|
 | 1. Build setup | How a module is built against the running kernel's headers | Nothing; install tools | The compiler and the headers are present | Output of the version and header checks |
-| 2. First module | Module load and unload, the kernel log, the kernel build system | `hello/` | Your message appears in the kernel log on load and on unload | Build output and kernel log lines |
-| 3. A driver bound from the device tree | Overlays, how `compatible` matches a driver to a device, probe and remove, managed resources, GPIO control | `gpio-demo/` and its overlay | Loading your driver drives a header pin high; unloading releases it | Kernel log, the pin's owner as listed by `gpioinfo`, the measured voltage |
+| 2. First module | Module load and unload, the kernel log, the kernel build system | `01-hello/` | Your message appears in the kernel log on load and on unload | Build output and kernel log lines |
+| 3. A driver bound from the device tree | Overlays, how `compatible` matches a driver to a device, probe and remove, managed resources, GPIO control | `02-gpio-demo/`, driver and overlay | Loading your driver drives a header pin high; unloading releases it | Kernel log, the pin's owner as listed by `gpioinfo`, the measured voltage |
 
 Step 3 is the bridge from "a module that prints" to "a driver for a device". The panel driver in stage D has the same shape with more inside it.
 
@@ -53,7 +53,7 @@ Step 3 is the bridge from "a module that prints" to "a driver for a device". The
 
 | Step | You learn | You build | You show | Evidence saved |
 |---|---|---|---|---|
-| 6. Touch input | Describing an I2C device in an overlay; the input subsystem; reading an existing driver | Touch overlay | Coordinates printed by `evtest` follow your finger | Captured event stream; coordinates at the four corners |
+| 6. Touch input | Describing an I2C device in an overlay; the input subsystem; reading an existing driver | `03-touch/`, an overlay | Coordinates printed by `evtest` follow your finger | Captured event stream; coordinates at the four corners |
 
 Optional extra for step 6: write your own minimal touch driver in place of the kernel's. It adds I2C transfers, interrupt handling and input-device registration to what you have learned.
 
@@ -61,9 +61,9 @@ Optional extra for step 6: write your own minimal touch driver in place of the k
 
 | Step | You learn | You build | You show | Evidence saved |
 |---|---|---|---|---|
-| 7. Panel driver skeleton | The DSI device model, the panel interface, video modes, how the overlay links panel and DSI host | `driver/` (no start-up commands yet) and the panel overlay | Linux lists a DSI output with a 1024 × 600 mode. The screen stays black | Output listing the connector and its mode; kernel log |
-| 8. First picture | Power sequencing from a datasheet, DSI commands, link-speed arithmetic | Reset sequence, start-up commands and final timing in `driver/` | Boot text and colour bars on the display | Photo of each; the link speed the Pi chose; the timing used |
-| 9. Backlight control | The PWM and backlight subsystems; linking a backlight to a panel | Backlight node in the overlay | Brightness changes from the command line and the backlight turns off when the screen blanks | Photos at two brightness levels; the values written |
+| 7. Panel driver skeleton | The DSI device model, the panel interface, video modes, how the overlay links panel and DSI host | `04-panel/`, driver (no start-up commands yet) and overlay | Linux lists a DSI output with a 1024 × 600 mode. The screen stays black | Output listing the connector and its mode; kernel log |
+| 8. First picture | Power sequencing from a datasheet, DSI commands, link-speed arithmetic | Reset sequence, start-up commands and final timing in `04-panel/` | Boot text and colour bars on the display | Photo of each; the link speed the Pi chose; the timing used |
+| 9. Backlight control | The PWM and backlight subsystems; linking a backlight to a panel | Backlight node in the `04-panel/` overlay | Brightness changes from the command line and the backlight turns off when the screen blanks | Photos at two brightness levels; the values written |
 
 Step 7 exists so that step 8 has only one thing left to get right. If step 8 shows a black screen, the connector, mode and overlay are already known to be good.
 
@@ -71,8 +71,8 @@ Step 7 exists so that step 8 has only one thing left to get right. If step 8 sho
 
 | Step | You learn | You build | You show | Evidence saved |
 |---|---|---|---|---|
-| 10. Touch and picture together | Reading input events and drawing to the screen from a program; aligning touch and display coordinates | `tools/`, a small finger-paint program | A line appears under your finger as you draw | Photo or video; corner coordinates after any axis fix |
-| 11. Survives reboots and updates | Installing modules properly; automatic rebuilds on kernel updates | Install setup for the driver | Two cold boots in a row bring up picture, touch and backlight with no manual steps | Boot log from both boots; module install status |
+| 10. Touch and picture together | Reading input events and drawing to the screen from a program; aligning touch and display coordinates | `05-touch-paint/`, a small finger-paint program | A line appears under your finger as you draw | Photo or video; corner coordinates after any axis fix |
+| 11. Survives reboots and updates | Installing modules properly; automatic rebuilds on kernel updates | Install setup in `04-panel/` | Two cold boots in a row bring up picture, touch and backlight with no manual steps | Boot log from both boots; module install status |
 
 ### Stage F: Optional
 
