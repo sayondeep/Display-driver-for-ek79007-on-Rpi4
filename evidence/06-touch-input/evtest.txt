@@ -1,0 +1,96 @@
+Input driver version is 1.0.1
+Input device ID: bus 0x18 vendor 0x416 product 0x38f version 0x1060
+Input device name: "10-005d Goodix Capacitive TouchScreen"
+Supported events:
+  Event type 0 (EV_SYN)
+  Event type 1 (EV_KEY)
+    Event code 59 (KEY_F1)
+    Event code 60 (KEY_F2)
+    Event code 61 (KEY_F3)
+    Event code 62 (KEY_F4)
+    Event code 63 (KEY_F5)
+    Event code 64 (KEY_F6)
+    Event code 125 (KEY_LEFTMETA)
+    Event code 330 (BTN_TOUCH)
+  Event type 3 (EV_ABS)
+    Event code 0 (ABS_X)
+      Value    469
+      Min        0
+      Max     1023
+    Event code 1 (ABS_Y)
+      Value    385
+      Min        0
+      Max      599
+    Event code 47 (ABS_MT_SLOT)
+      Value      0
+      Min        0
+      Max        4
+    Event code 48 (ABS_MT_TOUCH_MAJOR)
+      Value      0
+      Min        0
+      Max      255
+    Event code 50 (ABS_MT_WIDTH_MAJOR)
+      Value      0
+      Min        0
+      Max      255
+    Event code 53 (ABS_MT_POSITION_X)
+      Value      0
+      Min        0
+      Max     1023
+    Event code 54 (ABS_MT_POSITION_Y)
+      Value      0
+      Min        0
+      Max      599
+    Event code 57 (ABS_MT_TRACKING_ID)
+      Value      0
+      Min        0
+      Max    65535
+Properties:
+  Property type 1 (INPUT_PROP_DIRECT)
+Testing ... (interrupt to exit)
+Event: time 1798453673.913721, type 3 (EV_ABS), code 57 (ABS_MT_TRACKING_ID), value 15
+Event: time 1798453673.913721, type 3 (EV_ABS), code 53 (ABS_MT_POSITION_X), value 1008
+Event: time 1798453673.913721, type 3 (EV_ABS), code 54 (ABS_MT_POSITION_Y), value 553
+Event: time 1798453673.913721, type 3 (EV_ABS), code 48 (ABS_MT_TOUCH_MAJOR), value 15
+Event: time 1798453673.913721, type 3 (EV_ABS), code 50 (ABS_MT_WIDTH_MAJOR), value 15
+Event: time 1798453673.913721, type 1 (EV_KEY), code 330 (BTN_TOUCH), value 1
+Event: time 1798453673.913721, type 3 (EV_ABS), code 0 (ABS_X), value 1008
+Event: time 1798453673.913721, type 3 (EV_ABS), code 1 (ABS_Y), value 553
+Event: time 1798453673.913721, -------------- SYN_REPORT ------------
+Event: time 1798453674.068952, type 3 (EV_ABS), code 57 (ABS_MT_TRACKING_ID), value -1
+Event: time 1798453674.068952, type 1 (EV_KEY), code 330 (BTN_TOUCH), value 0
+Event: time 1798453674.068952, -------------- SYN_REPORT ------------
+Event: time 1798453676.586468, type 3 (EV_ABS), code 57 (ABS_MT_TRACKING_ID), value 16
+Event: time 1798453676.586468, type 3 (EV_ABS), code 53 (ABS_MT_POSITION_X), value 1011
+Event: time 1798453676.586468, type 3 (EV_ABS), code 54 (ABS_MT_POSITION_Y), value 27
+Event: time 1798453676.586468, type 1 (EV_KEY), code 330 (BTN_TOUCH), value 1
+Event: time 1798453676.586468, type 3 (EV_ABS), code 0 (ABS_X), value 1011
+Event: time 1798453676.586468, type 3 (EV_ABS), code 1 (ABS_Y), value 27
+Event: time 1798453676.586468, -------------- SYN_REPORT ------------
+Event: time 1798453676.751953, type 3 (EV_ABS), code 57 (ABS_MT_TRACKING_ID), value -1
+Event: time 1798453676.751953, type 1 (EV_KEY), code 330 (BTN_TOUCH), value 0
+Event: time 1798453676.751953, -------------- SYN_REPORT ------------
+Event: time 1798453678.920104, type 3 (EV_ABS), code 57 (ABS_MT_TRACKING_ID), value 17
+Event: time 1798453678.920104, type 3 (EV_ABS), code 53 (ABS_MT_POSITION_X), value 7
+Event: time 1798453678.920104, type 3 (EV_ABS), code 54 (ABS_MT_POSITION_Y), value 583
+Event: time 1798453678.920104, type 3 (EV_ABS), code 48 (ABS_MT_TOUCH_MAJOR), value 11
+Event: time 1798453678.920104, type 3 (EV_ABS), code 50 (ABS_MT_WIDTH_MAJOR), value 11
+Event: time 1798453678.920104, type 1 (EV_KEY), code 330 (BTN_TOUCH), value 1
+Event: time 1798453678.920104, type 3 (EV_ABS), code 0 (ABS_X), value 7
+Event: time 1798453678.920104, type 3 (EV_ABS), code 1 (ABS_Y), value 583
+Event: time 1798453678.920104, -------------- SYN_REPORT ------------
+Event: time 1798453679.091957, type 3 (EV_ABS), code 57 (ABS_MT_TRACKING_ID), value -1
+Event: time 1798453679.091957, type 1 (EV_KEY), code 330 (BTN_TOUCH), value 0
+Event: time 1798453679.091957, -------------- SYN_REPORT ------------
+Event: time 1798453680.927223, type 3 (EV_ABS), code 57 (ABS_MT_TRACKING_ID), value 18
+Event: time 1798453680.927223, type 3 (EV_ABS), code 53 (ABS_MT_POSITION_X), value 11
+Event: time 1798453680.927223, type 3 (EV_ABS), code 54 (ABS_MT_POSITION_Y), value 19
+Event: time 1798453680.927223, type 3 (EV_ABS), code 48 (ABS_MT_TOUCH_MAJOR), value 13
+Event: time 1798453680.927223, type 3 (EV_ABS), code 50 (ABS_MT_WIDTH_MAJOR), value 13
+Event: time 1798453680.927223, type 1 (EV_KEY), code 330 (BTN_TOUCH), value 1
+Event: time 1798453680.927223, type 3 (EV_ABS), code 0 (ABS_X), value 11
+Event: time 1798453680.927223, type 3 (EV_ABS), code 1 (ABS_Y), value 19
+Event: time 1798453680.927223, -------------- SYN_REPORT ------------
+Event: time 1798453681.125953, type 3 (EV_ABS), code 57 (ABS_MT_TRACKING_ID), value -1
+Event: time 1798453681.125953, type 1 (EV_KEY), code 330 (BTN_TOUCH), value 0
+Event: time 1798453681.125953, -------------- SYN_REPORT ------------

@@ -478,10 +478,91 @@ For a device of our own the inner string can be anything, as long as the overlay
 
 ---
 
+## Entry 18: When a `.dts` alone is enough (2026-12-28)
+
+**What we learned:**
+
+The GPIO demo needed a `.dts`, a `.c` and a `Makefile`. The touch chip needs only the `.dts`, because Linux already has a driver for it.
+
+| File | GPIO demo | GT911 touch |
+|---|---|---|
+| `.dts` (describes the device) | We wrote it | We wrote it |
+| `.c` (the driver) | We wrote it | Already written, part of Linux |
+| `Makefile` (builds the driver) | We wrote it | Not needed |
+| `.ko` (the built driver) | We built it | Already on the Pi, built by Ubuntu |
+
+- The `.c` file is not on the Pi, only the built `goodix_ts.ko.zst`. The source is `drivers/input/touchscreen/goodix.c` in the kernel tree.
+- That driver has the same parts as ours: a list of `compatible` strings, `probe`, `remove` and a registration line. It is an `i2c_driver` where ours is a `platform_driver`, because the chip sits on an I2C bus.
+- The `.dts` is always our job. It describes our wiring, which Ubuntu cannot know.
+
+**How we know:** Measured: `modinfo goodix_ts` on the Pi lists `goodix,gt911`. From source: `goodix.c` in the Ubuntu noble `linux-raspi` tree.
+
+**What it changes:** The rule for new hardware: if Linux has a driver for the chip, write only the `.dts`; if not, write all three. The panel in step 7 is the second case.
+
+---
+
+## Entry 19: Would the 2-lane panel support be accepted into Linux? (2026-12-28)
+
+**What we learned:** It would be useful and has a fair chance, but acceptance is up to the maintainers.
+
+In its favour:
+
+- The only mainline driver for this display chip, `panel-lxd-m9189a.c`, still supports 4 lanes only. A web search found no pending 2-lane patch, though it may have missed one.
+- Another panel driver, `panel-ilitek-ili9881c.c`, supports 2-lane and 4-lane panels in one file, so there is an approach to follow.
+- We have the hardware to test on.
+
+What reviewers will expect:
+
+| Expectation | For us |
+|---|---|
+| Extend the existing driver | Our own driver is for learning; the patch is a rewrite on top of theirs |
+| Code for current Linux | Port from the 6.8 style, and test on a recent kernel |
+| The real panel name | AML070JGI50-07403L. Its maker, Amelin, is not in the kernel's vendor list and must be added |
+| A device tree description | A small addition in the kernel's required format |
+| Replies to review comments | Probably several rounds |
+
+The kernel's rules on tools and AI:
+
+- The submitter must understand the whole patch and be able to defend it.
+- If a tool wrote a meaningful part, the submission must say so. A maintainer may look more closely, or decline.
+- Only a person can add the `Signed-off-by` line. An AI assistant must not.
+
+**How we know:** From source, in mainline Linux on 2026-12-28: the two drivers, `vendor-prefixes.yaml`, `Documentation/process/generated-content.rst` and `coding-assistants.rst`. Assumed: the chance of acceptance and the number of review rounds.
+
+**What it changes:** Decide on step 13 after step 8, once there is a picture. Nothing depends on it: DKMS in step 11 keeps the display working either way. Check any employer rules on open-source contributions first.
+
+---
+
+## Entry 20: Step 6 done; touch works, turned by 180° (2026-12-28)
+
+**What we learned:**
+
+- One `.dts` file was enough. At boot the kernel created device `10-005d`, loaded `goodix_ts` by itself, and the driver read the chip's ID (`911`, version `1060`).
+- Touches arrive at `/dev/input/event0`. How to read them:
+
+| Event | Meaning |
+|---|---|
+| `BTN_TOUCH` 1, then 0 | Finger down, then up |
+| `ABS_MT_POSITION_X`, `ABS_MT_POSITION_Y` | Position: 0 to 1023 across, 0 to 599 down |
+| `ABS_MT_TRACKING_ID` | A number for each touch; `-1` means the finger was lifted |
+| `ABS_MT_SLOT` | Which finger. The range 0 to 4 means up to five at once |
+| `SYN_REPORT` | End of one update |
+
+- As the display was held, top left read (1019, 577) and top right read (12, 588). Both axes are reversed, so the touch is turned by 180°.
+- Reversed on one side only is impossible. The first four-corner test seemed to show that, which meant the taps were made in a different order from the one noted. A shorter test with two taps settled it.
+- The "supply not found, using dummy regulator" messages are harmless. We did not describe the chip's power supply because it is always on.
+
+**How we know:** Measured: [evidence/06-touch-input/](../evidence/06-touch-input/). From source: Espressif's board code (`esp32_p4_function_ev_board.c` in esp-bsp) reverses both axes for the touch and for the picture.
+
+**What it changes:** The overlay stays as it is for now. Espressif turning both by the same amount suggests that touch and picture already agree, and that the display was only held upside down. What matters is whether touch matches the picture, which step 8 will show.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |
 |---|---|
+| Does the touch orientation match the picture? | Compare them once there is a picture, steps 8 and 10 |
 | Which exact porch values give a stable picture at 600 Mbps? | Bring-up in step 8 |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
 | Do custom `.dtbo` files survive an Ubuntu kernel update? | Check after the first update, step 11 |

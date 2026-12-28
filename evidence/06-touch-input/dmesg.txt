@@ -1,0 +1,4 @@
+[   10.806664] Goodix-TS 10-005d: supply AVDD28 not found, using dummy regulator
+[   10.807927] Goodix-TS 10-005d: supply VDDIO not found, using dummy regulator
+[   10.811460] Goodix-TS 10-005d: ID 911, version: 1060
+[   10.828901] input: 10-005d Goodix Capacitive TouchScreen as /devices/platform/soc/fe205000.i2c/i2c-22/i2c-10/10-005d/input/input0

@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Step 6 of docs/development-steps.md.
+ *
+ * Describes the GT911 touch chip on the display's ribbon cable. The kernel's
+ * own Goodix driver (goodix_ts) binds to it, so this step needs no driver.
+ *
+ * Needs "dtparam=i2c_vc=on" in /boot/firmware/config.txt, which switches on
+ * the I2C controller behind the ribbon.
+ *
+ * Build:   dtc -@ -I dts -O dtb -o p4-display-touch.dtbo p4-display-touch-overlay.dts
+ * Install: copy the .dtbo to /boot/firmware/overlays/ and add
+ *          "dtoverlay=p4-display-touch" to /boot/firmware/config.txt
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2835";
+
+	fragment@0 {
+		/* The display ribbon's I2C bus, number 10 in Linux. */
+		target = <&i2c_csi_dsi>;
+		__overlay__ {
+			/* An address is one number; I2C devices have no size. */
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			touchscreen@5d {
+				/* Must match a string in the goodix_ts driver. */
+				compatible = "goodix,gt911";
+
+				/* The chip's I2C address, found in step 5. */
+				reg = <0x5d>;
+
+				/*
+				 * No "interrupts" property: INT_TP is not wired, so
+				 * the driver polls the chip about 60 times a second.
+				 */
+			};
+		};
+	};
+};

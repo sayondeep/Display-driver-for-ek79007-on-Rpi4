@@ -4,7 +4,7 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Steps 1 to 5 have been run on the real board and passed. Everything from step 6 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 to 6 have been run on the real board and passed. Everything from step 7 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
@@ -14,7 +14,7 @@ Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` w
 | 3 | A driver bound from the device tree | Done 2026-12-28 (pin voltage not measured), [evidence](../evidence/03-dt-bound-driver/) |
 | 4 | Wiring and power | Done 2026-12-28 (no voltages measured), [evidence](../evidence/04-wiring-power/) |
 | 5 | Talk to the touch chip by hand | Done 2026-12-28, [evidence](../evidence/05-touch-chip-by-hand/) |
-| 6 | Touch input | Not started |
+| 6 | Touch input | Done 2026-12-28, [evidence](../evidence/06-touch-input/) |
 | 7 | Panel driver skeleton | Not started |
 | 8 | First picture | Not started |
 | 9 | Backlight control | Not started |
@@ -35,7 +35,7 @@ Code folders are numbered in the order they are developed. Each holds everything
 |---|---|---|
 | `01-hello/` | First kernel module | Step 2 (present) |
 | `02-gpio-demo/` | Small driver bound from the device tree, and its overlay | Step 3 (present) |
-| `03-touch/` | Touch overlay | Step 6 |
+| `03-touch/` | Touch overlay | Step 6 (present) |
 | `04-panel/` | Panel driver module and its overlay | Steps 7 to 9 and 11 |
 | `05-touch-paint/` | Finger-paint test program | Step 10 |
 | `evidence/` | Saved output and photos, one folder per step | Each step |
@@ -387,7 +387,7 @@ If nothing appears, check the ribbon seating and the 3.3 V on the adapter, then 
 
 The kernel already ships a Goodix driver (`goodix_ts`). The stock `goodix` overlay targets a different I2C bus and address, so this project adds its own overlay.
 
-Files added to the repository in this step: `03-touch/p4-display-touch-overlay.dts`.
+The overlay is [03-touch/p4-display-touch-overlay.dts](../03-touch/p4-display-touch-overlay.dts). It needs the `dtparam=i2c_vc=on` line added in step 5.
 
 1. Sync the repository to the Pi.
 
@@ -409,15 +409,21 @@ Files added to the repository in this step: `03-touch/p4-display-touch-overlay.d
    sudo dmesg | grep -i goodix | tee $E/dmesg.txt
    ```
 
-4. Watch the events. Pick the Goodix device from the list, touch each corner of the screen in turn, then press Ctrl-C:
+4. Watch the events. Tap each corner of the screen once, then press Ctrl-C. The device was `event0` on this board; run `sudo evtest` without a path to see the list:
 
    ```
-   sudo evtest | tee $E/evtest.txt
+   sudo evtest /dev/input/event0 | tee $E/evtest.txt
+   ```
+
+5. Find the orientation. Tap top left, then top right, then press Ctrl-C. This prints only the coordinates:
+
+   ```
+   sudo evtest /dev/input/event0 | grep --line-buffered -E "POSITION_[XY]\)" | tee $E/corners.txt
    ```
 
 **Done when:** `evtest` prints `ABS_MT_POSITION_X` and `ABS_MT_POSITION_Y` values that change as a finger moves, with X in 0 to 1023 and Y in 0 to 599.
 
-**Evidence:** `lsmod.txt`, `dmesg.txt`, `evtest.txt`, and the coordinates seen at the four corners in the folder's `README.md`.
+**Evidence:** `lsmod.txt`, `dmesg.txt`, `evtest.txt`, `corners.txt`, and the coordinates seen at the four corners in the folder's `README.md`.
 
 If the axes are swapped or mirrored, that is fixed with properties in the overlay (`touchscreen-swapped-x-y`, `touchscreen-inverted-x`, `touchscreen-inverted-y`), not in code. Whether they need fixing is only certain once there is a picture, in step 10.
 

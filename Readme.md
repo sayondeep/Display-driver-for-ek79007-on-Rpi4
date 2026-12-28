@@ -4,15 +4,15 @@ This project brings up the 7-inch touch display from the ESP32-P4-Function-EV-Bo
 
 ## Status
 
-Foundations are done: we can build, load and bind our own kernel driver on the Pi. The display is connected, its backlight is on, and its touch chip answers. The panel driver does not exist yet, so there is no picture.
+Foundations are done: we can build, load and bind our own kernel driver on the Pi. The display is connected, its backlight is on, and touch works. The panel driver does not exist yet, so there is no picture.
 
 | Stage | Steps | State |
 |---|---|---|
 | Feasibility study (datasheets, schematics, kernel sources) | 0 | Done |
 | A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Done |
 | B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Done, without voltage measurements |
-| C. Touch input | 6 | Next |
-| D. Display: driver skeleton, first picture, backlight | 7 to 9 | Not started |
+| C. Touch input | 6 | Done |
+| D. Display: driver skeleton, first picture, backlight | 7 to 9 | Next |
 | E. Finished product: touch and picture together, survives reboots | 10 to 11 | Not started |
 | F. Optional: Pi 3B+ port, upstream patch | 12 to 13 | Not started |
 
@@ -39,7 +39,7 @@ Code folders are numbered in the order they are developed. Each holds its source
 |---|---|---|
 | [01-hello/](01-hello/) | First kernel module, a toolchain check | Built and loaded on the Pi |
 | [02-gpio-demo/](02-gpio-demo/) | Small driver bound from the device tree, and its overlay | Built, loaded and bound on the Pi |
-| `03-touch/` | Touch overlay | Added in step 6 |
+| [03-touch/](03-touch/) | Touch overlay | Installed and working on the Pi |
 | `04-panel/` | Panel driver module for the EK79007, and its overlay | Added in steps 7 to 9 |
 | `05-touch-paint/` | Finger-paint test program | Added in step 10 |
 | `evidence/` | Saved command output and photos, one folder per finished step, numbered by step | Added as steps finish |
