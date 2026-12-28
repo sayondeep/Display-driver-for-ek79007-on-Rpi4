@@ -1,0 +1,25 @@
+First real kernel update, 2026-12-29, Ubuntu Desktop 24.04.5: 6.8.0-1064-raspi to 6.8.0-1068-raspi
+Started with: sudo apt-get install -y linux-headers-raspi   (this also installed the new kernel)
+
+From the apt output:
+/etc/kernel/header_postinst.d/dkms:
+ * dkms: running auto installation service for kernel 6.8.0-1068-raspi
+   - Installing to /lib/modules/6.8.0-1068-raspi/updates/dkms/
+dkms autoinstall on 6.8.0-1068-raspi/aarch64 succeeded for panel-ek79007
+flash-kernel: installing version 6.8.0-1068-raspi
+
+Before the restart, both .dtbo files were still in /boot/firmware/overlays/ and config.txt still had its lines.
+
+After the restart:
+$ uname -r
+6.8.0-1068-raspi
+$ dkms status
+panel-ek79007/1.0, 6.8.0-1064-raspi, aarch64: installed
+panel-ek79007/1.0, 6.8.0-1068-raspi, aarch64: installed
+[   11.022241] kernel: Goodix-TS 10-005d: ID 911, version: 1060
+[   12.918870] kernel: panel-ek79007 fe700000.dsi.0: probed: 1024x600, 2 lanes
+[   13.037309] kernel: panel-ek79007 fe700000.dsi.0: panel on
+[   13.281240] kernel: panel-ek79007 fe700000.dsi.0: video on, gaps filled
+[   59.662732] systemd[1]: Started touch-wake.service - Wake the screen when the touch display is tapped.
+
+Seen by eye: login screen, steady.

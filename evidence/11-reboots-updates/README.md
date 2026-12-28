@@ -11,6 +11,7 @@
 | [config.txt](config.txt) | The lines in `/boot/firmware/config.txt` the display needs |
 | [dkms.txt](dkms.txt) | Ubuntu's kernel-install script building the driver for a second kernel |
 | [cold-boot-1.txt](cold-boot-1.txt), [cold-boot-2.txt](cold-boot-2.txt) | State after each cold start: display, drivers, backlight, kernel log |
+| [kernel-update.txt](kernel-update.txt) | A real kernel update, done later the same day on Ubuntu Desktop |
 
 ## How the cold starts were done
 
@@ -18,5 +19,4 @@ Clean shutdown, power unplugged for about ten seconds, power back on. Nothing wa
 
 ## Not covered
 
-- A real kernel update. The script that runs during one was started by hand for an installed kernel.
 - Touch was not tried by hand after the cold starts. Its driver loaded and found the chip both times; step 10 shows it working.

@@ -770,7 +770,7 @@ Files added or changed in this step: `04-panel/panel-ek79007.c` (datasheet order
    sudo cp ~/Rpi3-P4-Display/03-touch/*.dtbo ~/Rpi3-P4-Display/04-panel/*.dtbo /boot/firmware/overlays/
    ```
 
-   `linux-headers-raspi` must be there before the first system update. Without it, an update brings a new kernel but not the files DKMS needs to rebuild the driver.
+   `linux-headers-raspi` must be there before the first system update. Without it, an update brings a new kernel but not the files DKMS needs to rebuild the driver. If the system is behind on updates, this package also installs the newest kernel.
 
    Put the same lines into `/boot/firmware/config.txt` as in steps 6, 7 and 9 (they are listed in `evidence/11-reboots-updates/config.txt`). Then register the driver and reboot:
 

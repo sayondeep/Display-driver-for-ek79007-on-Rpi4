@@ -28,7 +28,7 @@ A step counts as done only when its result has been shown working and its eviden
 | Display | 7-inch, 1024 × 600, panel AML070JGI50-07403L, driver chip EK79007AD (with EK73217) |
 | Display adapter | "ESP32-P4-HMI-SubBoard" v1.2, the LCD adapter board from the P4 kit |
 | Touch | Capacitive, Goodix GT911, I2C address `0x5d` |
-| Host | Raspberry Pi 4 Model B rev 1.2 (4 GB), Ubuntu 24.04.5 LTS: Server with kernel 6.8.0-1068-raspi (steps 1 to 11), Desktop with 6.8.0-1064-raspi (step 14) |
+| Host | Raspberry Pi 4 Model B rev 1.2 (4 GB), Ubuntu 24.04.5 LTS: Server with kernel 6.8.0-1068-raspi (steps 1 to 11), Desktop with 6.8.0-1064-raspi and 6.8.0-1068-raspi (step 14) |
 
 A Raspberry Pi 3B+ was the original target. That port was dropped; the Pi 4 is the only board this has been tested on.
 

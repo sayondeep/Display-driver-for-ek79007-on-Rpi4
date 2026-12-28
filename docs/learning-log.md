@@ -940,6 +940,34 @@ A systemd service starts it at every boot. If the touch chip appears late, syste
 
 ---
 
+## Entry 35: A real kernel update works, and why DKMS also needs the headers (2026-12-29)
+
+**What we learned:** Ubuntu Desktop went from kernel 1064 to 1068. DKMS built the driver for the new kernel by itself, and after the restart the picture, touch chip and tap to wake were all there.
+
+**Why DKMS alone is not enough.** Two things are needed to rebuild a driver:
+
+| Part | Its job |
+|---|---|
+| DKMS | Notices a new kernel and starts the build |
+| Kernel headers | Describe that kernel's functions and data structures. The compiler reads them to build a driver that fits |
+
+DKMS does not download headers. If they are missing, there is nothing to build against, and the new kernel starts without our driver.
+
+**Two header packages with similar names:**
+
+| Package | What it brings |
+|---|---|
+| `linux-headers-6.8.0-1064-raspi` | The headers for that one kernel only |
+| `linux-headers-raspi` | Always the headers for the newest kernel, so each update brings its own |
+
+The second one is needed once. After that, updates look after themselves. It moves together with the kernel: installing it on a system that is behind also installs the newest kernel.
+
+**How we know:** Measured: [kernel-update.txt](../evidence/11-reboots-updates/kernel-update.txt). The picture was seen by eye.
+
+**What it changes:** The last open point of step 11 is closed. Before restarting into a new kernel, `dkms status` must list `panel-ek79007` as installed for it. A much newer kernel can still change functions our driver calls; then the driver has to be adapted.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |
@@ -947,5 +975,4 @@ A systemd service starts it at every boot. If the touch chip appears late, syste
 | Why does the panel reject the Pi's wake-ups when a sync or picture packet comes first? | No register setting helps (entry 25). Needs an oscilloscope or logic analyser on the link |
 | Why does the backlight pin sit at 0 V when wired but not driven, although the light is on when it is unconnected? | Look at the adapter schematic again, or measure the pin with a multimeter |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
-| Does a real kernel update go through without help? | After the next one, check `dkms status`, the two `.dtbo` files and the picture |
 | Is the picture also steady after many hours with the screen off? | Notice it in daily use; longest checked so far is one minute |
