@@ -4,7 +4,7 @@ This project brings up the 7-inch touch display from the ESP32-P4-Function-EV-Bo
 
 ## Status
 
-The display shows a steady picture from the Pi through our own kernel driver, at 1024 × 600 and 60 Hz, and it comes back after a reboot. Touch works, but its direction has not been matched to the picture yet. The backlight is always at full brightness.
+The display shows a steady picture from the Pi through our own kernel driver, at 1024 × 600 and 60 Hz, and it comes back after a reboot. Touch works, but its direction has not been matched to the picture yet. The backlight can be dimmed from Linux and goes off when the screen blanks.
 
 The driver contains one workaround: it changes three bits in the Pi 4's DSI hardware, because the panel rejects the Pi's normal video signal. See entries 22, 25 and 26 of the [learning log](docs/learning-log.md).
 
@@ -14,7 +14,7 @@ The driver contains one workaround: it changes three bits in the Pi 4's DSI hard
 | A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Done |
 | B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Done, without voltage measurements |
 | C. Touch input | 6 | Done |
-| D. Display: driver skeleton, first picture, backlight | 7 to 9 | Steps 7 and 8 done; step 9 next |
+| D. Display: driver skeleton, first picture, backlight | 7 to 9 | Done |
 | E. Finished product: touch and picture together, survives reboots | 10 to 11 | Not started |
 | F. Optional: Pi 3B+ port, upstream patch | 12 to 13 | Not started |
 

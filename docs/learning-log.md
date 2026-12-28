@@ -47,7 +47,7 @@ To add an entry, copy this template:
 - The adapter routes only 2 of the panel's 4 data lanes. The Pi connector also carries 2.
 - The ribbon's 3.3 V powers only the touch chip and pull-ups. The panel's supply rails and the backlight come from a separate 5 V input (USB-C or J6 pin 1).
 - RESET_LCD is pulled low on the adapter by 10 kΩ. The host must drive it high or the panel never leaves reset.
-- LED_CTRL is pulled high, so the backlight is on whenever 5 V is present.
+- With nothing connected to LED_CTRL, the backlight is on whenever 5 V is present. (This first said the pin is pulled high; see entry 27.)
 
 **How we know:** From source. Adapter schematic (ESP32-P4-HMI-SubBoard v1.2), P4 main board schematic v1.52, Raspberry Pi 3B+ and 4 reduced schematics.
 
@@ -657,7 +657,7 @@ Ideas that were wrong, and what each one taught:
 | 2 | GND | Needed |
 | 3 | UPDN | Turns the picture upside down, not needed |
 | 4 | SHLR | Mirrors the picture, not needed |
-| 5 | LED_CTRL | Backlight dimming, on by default; step 9 |
+| 5 | LED_CTRL (labelled `PWM` on the board) | Backlight dimming, on by default; step 9 |
 | 6 | RESET_LCD | Needed; 0 V holds the panel in reset |
 | 7 | INT_TP | Touch interrupt, optional |
 | 8 | RESET_TP | Touch chip reset, optional |
@@ -737,12 +737,35 @@ One warning about numbers: an earlier count said only 7 starts in 10 were good. 
 
 ---
 
+## Entry 27: Backlight control works, after a kernel function that quietly did nothing (2026-12-29)
+
+**What we learned:** Dimming needed no new driver, only a description in the overlay and a link from our panel driver.
+
+| Part | Who does it |
+|---|---|
+| Making the PWM signal on GPIO18 | The Pi's PWM hardware, driver `pwm-bcm2835` |
+| Turning a brightness number into a duty cycle | The kernel's `pwm-backlight` driver |
+| Switching the light on and off with the panel | The display core, once our driver tells it which backlight belongs to the panel |
+
+**A function that does nothing.** Drivers normally make that link with `drm_panel_of_backlight()`. It reported success, but the backlight stayed off. In Ubuntu's kernel the display core is built in (`CONFIG_DRM=y`) and backlight support is a module (`CONFIG_BACKLIGHT_CLASS_DEVICE=m`). Built-in code cannot call a module, so the kernel's headers swap the function for an empty one. Our driver is a module and can make the call itself, so it uses `devm_of_find_backlight()` and stores the result in `panel.backlight`.
+
+**The light went out when the wire was connected.** With the pin unconnected the backlight is on. With the wire on GPIO18 and nothing driving it, the line sat at 0 V and the backlight was off, even with the Pi's own pull-up switched on. So the adapter does not simply pull this pin high, as we first read from the schematic. Driving the pin high brought the light back.
+
+**The headphone jack.** On the Pi 4 the jack and GPIO18 use different PWM blocks, but both take their timing from one clock. We turned the jack off to be safe, and did not test whether sound would really disturb the brightness.
+
+**How we know:** Measured: [backlight.txt](../evidence/09-backlight/backlight.txt). At brightness 20, 128 and 255 the pin is high for 7.8%, 50% and 100% of the time. Seen by eye: clearly dimmer but readable at 20, and completely dark while blanked. From source: `drm_panel.h` and the kernel's build configuration.
+
+**What it changes:** When a call succeeds and nothing happens, check whether the kernel was built with that feature reachable. The backlight now comes on only after the video has started, so start-up noise on the panel stays hidden.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |
 |---|---|
 | Does the touch orientation match the picture? | Compare them once there is a picture, steps 8 and 10 |
 | Why does the panel reject the Pi's wake-ups when a sync or picture packet comes first? | No register setting helps (entry 25). Needs an oscilloscope or logic analyser on the link |
+| Why does the backlight pin sit at 0 V when wired but not driven, although the light is on when it is unconnected? | Look at the adapter schematic again, or measure the pin with a multimeter |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
 | Do custom `.dtbo` files survive an Ubuntu kernel update? | Check after the first update, step 11 |
 | Does the Pi 3B+ clock source run at 2 GHz? | Read `clk_summary` on a 3B+, step 12 |

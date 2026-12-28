@@ -4,7 +4,7 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Steps 1 to 8 have been run on the real board and passed. Everything from step 9 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 to 9 have been run on the real board and passed. Everything from step 10 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
@@ -17,7 +17,7 @@ Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` w
 | 6 | Touch input | Done 2026-12-28, [evidence](../evidence/06-touch-input/) |
 | 7 | Panel driver skeleton | Done 2026-12-28, [evidence](../evidence/07-panel-skeleton/) |
 | 8 | First picture | Done 2026-12-28 (no photo), [evidence](../evidence/08-first-picture/) |
-| 9 | Backlight control | Not started |
+| 9 | Backlight control | Done 2026-12-29 (no photos), [evidence](../evidence/09-backlight/) |
 | 10 | Touch and picture together | Not started |
 | 11 | Survives reboots and updates | Not started |
 | 12 | Port to the Pi 3B+ (optional) | Not started |
@@ -562,19 +562,35 @@ Common failure causes, in the order worth checking:
 
 **Goal:** brightness is adjustable from Linux, and the backlight turns off when the screen blanks.
 
-Until this step the backlight runs at full brightness, because the adapter pulls LED_CTRL high.
+Until this step the backlight runs at full brightness, because nothing is connected to its control pin. The dimming uses PWM (pulse-width modulation): the Pi switches the pin on and off 5000 times a second, and the share of time it is on sets the brightness.
 
-1. Power off and connect LED_CTRL (J6 pin 5) to the Pi's GPIO18 (header pin 12).
+1. Power off and connect J6 pin 5 to the Pi's GPIO18 (header pin 12). The board's label for J6 pin 5 is `PWM`; the schematic calls the same signal LED_CTRL.
 
-2. This board's `config.txt` has `dtparam=audio=on`. The analogue audio output uses both PWM channels, so it conflicts with a PWM backlight. Turn it off:
+   The backlight now stays off after a normal boot. That is expected: the Pi does not drive the pin yet. To check the wire, drive the pin high by hand; the backlight must come on until you press Ctrl-C:
 
    ```
+   sudo gpioset -m signal gpiochip0 18=1
+   ```
+
+2. This board's `config.txt` has `dtparam=audio=on`. It drives the headphone jack, which takes its timing from the same PWM clock as the backlight. Turn it off, so that sound cannot disturb the brightness. HDMI sound is not affected. The first command keeps a copy of the file:
+
+   ```
+   sudo cp /boot/firmware/config.txt /boot/firmware/config.txt.before-step9
    sudo sed -i 's/^dtparam=audio=on/dtparam=audio=off/' /boot/firmware/config.txt
    ```
 
-3. Add a PWM backlight node to the panel overlay and link it to the panel. Sync, then rebuild and reinstall the overlay as in step 7, item 4, without adding the `dtoverlay` line again. Reboot.
+3. The overlay now switches on the PWM hardware, describes the backlight and links it to the panel. The driver looks the backlight up in `probe`. Sync, then rebuild and reinstall both, and reboot:
 
-4. Change the brightness. Take a photo at each of the two levels:
+   ```
+   cd ~/Rpi3-P4-Display/04-panel
+   make
+   sudo make install
+   dtc -@ -I dts -O dtb -o p4-display-panel.dtbo p4-display-panel-overlay.dts
+   sudo cp p4-display-panel.dtbo /boot/firmware/overlays/
+   sudo reboot
+   ```
+
+4. Change the brightness, from 0 (off) to 255 (full), and watch the screen:
 
    ```
    E=~/Rpi3-P4-Display/evidence/09-backlight; mkdir -p $E
@@ -593,7 +609,7 @@ Until this step the backlight runs at full brightness, because the adapter pulls
 
 **Done when:** the screen visibly dims and brightens as the value changes, and the backlight goes dark while blanked.
 
-**Evidence:** `backlight.txt`, photos at the two brightness levels, and the blank test result in the folder's `README.md`.
+**Evidence:** `backlight.txt`, and what was seen at the two brightness levels and while blanked, in the folder's `README.md`.
 
 ---
 

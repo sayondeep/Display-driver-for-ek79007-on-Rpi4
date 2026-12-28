@@ -11,6 +11,7 @@
  *
  * Written for the 6.8 kernel API.
  */
+#include <linux/backlight.h>
 #include <linux/delay.h>
 #include <linux/gpio/consumer.h>
 #include <linux/io.h>
@@ -340,6 +341,21 @@ static int ek79007_probe(struct mipi_dsi_device *dsi)
 	/* Register the panel, so that the display system can find it. */
 	drm_panel_init(&ctx->panel, dev, &ek79007_funcs,
 		       DRM_MODE_CONNECTOR_DSI);
+
+	/*
+	 * Find the backlight named in the device tree. From then on the display
+	 * system switches it on after enable and off before disable. If its driver
+	 * is not loaded yet, the kernel calls probe again later.
+	 *
+	 * drm_panel_of_backlight() is meant for this, but it does nothing, without
+	 * an error, on kernels like Ubuntu's: there the display core is built in
+	 * and backlight support is a module, which built-in code cannot call.
+	 */
+	ctx->panel.backlight = devm_of_find_backlight(dev);
+	if (IS_ERR(ctx->panel.backlight))
+		return dev_err_probe(dev, PTR_ERR(ctx->panel.backlight),
+				     "cannot get backlight\n");
+
 	/* Have the DSI link up and idle before prepare sends commands. */
 	ctx->panel.prepare_prev_first = true;
 	drm_panel_add(&ctx->panel);

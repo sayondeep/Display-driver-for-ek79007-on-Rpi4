@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * Steps 7 and 8 of docs/development-steps.md.
+ * Steps 7 to 9 of docs/development-steps.md.
  *
- * Switches on the Pi's DSI output and describes the panel connected to it.
- * The driver is panel-ek79007.c in this folder.
+ * Switches on the Pi's DSI output and describes the panel connected to it, and
+ * its backlight. The panel's driver is panel-ek79007.c in this folder. The
+ * backlight uses the kernel's own pwm-backlight driver.
  *
  * Build:   dtc -@ -I dts -O dtb -o p4-display-panel.dtbo p4-display-panel-overlay.dts
  * Install: copy the .dtbo to /boot/firmware/overlays/ and add
@@ -45,12 +46,46 @@
 				 */
 				reset-gpios = <&gpio 17 1>;
 
+				/* Switched on and off together with the panel. */
+				backlight = <&panel_backlight>;
+
 				/* The panel's end of the video link. */
 				port {
 					panel_in: endpoint {
 						remote-endpoint = <&dsi_out>;
 					};
 				};
+			};
+		};
+	};
+
+	fragment@1 {
+		/* The Pi's PWM hardware, with its channel 0 on GPIO18. */
+		target = <&pwm>;
+		__overlay__ {
+			pinctrl-names = "default";
+			pinctrl-0 = <&pwm0_0_gpio18>;
+			status = "okay";
+		};
+	};
+
+	fragment@2 {
+		target-path = "/";
+		__overlay__ {
+			panel_backlight: p4-display-backlight {
+				compatible = "pwm-backlight";
+
+				/*
+				 * PWM channel 0, 200000 ns per cycle (5 kHz),
+				 * 0 = the light is on while the pin is high.
+				 * The pin is J6 pin 5, labelled PWM.
+				 */
+				pwms = <&pwm 0 200000 0>;
+
+				/* 256 even steps: 0 is off, 255 is full. */
+				brightness-levels = <0 255>;
+				num-interpolated-steps = <255>;
+				default-brightness-level = <255>;
 			};
 		};
 	};

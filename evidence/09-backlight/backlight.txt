@@ -1,0 +1,10 @@
+boot: power=0 bright=255 duty: 200000 ns
+set 20: power=0 bright=20 duty: 15686 ns
+set 128: power=0 bright=128 duty: 100392 ns
+set 255: power=0 bright=255 duty: 200000 ns
+blanked: power=4 bright=255 duty: 0 ns
+unblanked: power=0 bright=255 duty: 200000 ns
+after 15 more cycles: power=0 bright=255 duty: 200000 ns
+p4-display-backlight
+255
+dtparam=audio=off
