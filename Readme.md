@@ -4,14 +4,14 @@ This project brings up the 7-inch touch display from the ESP32-P4-Function-EV-Bo
 
 ## Status
 
-Foundations are done: we can build, load and bind our own kernel driver on the Pi. The panel driver does not exist yet, and nothing has been tested with the display connected.
+Foundations are done: we can build, load and bind our own kernel driver on the Pi. The display is connected, its backlight is on, and its touch chip answers. The panel driver does not exist yet, so there is no picture.
 
 | Stage | Steps | State |
 |---|---|---|
 | Feasibility study (datasheets, schematics, kernel sources) | 0 | Done |
 | A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Done |
-| B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Step 4 next |
-| C. Touch input | 6 | Not started |
+| B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Done, without voltage measurements |
+| C. Touch input | 6 | Next |
 | D. Display: driver skeleton, first picture, backlight | 7 to 9 | Not started |
 | E. Finished product: touch and picture together, survives reboots | 10 to 11 | Not started |
 | F. Optional: Pi 3B+ port, upstream patch | 12 to 13 | Not started |
@@ -24,7 +24,7 @@ A step counts as done only when its result has been shown working and its eviden
 |---|---|
 | Display | 7-inch, 1024 × 600, panel AML070JGI50-07403L, driver chip EK79007AD (with EK73217) |
 | Display adapter | "ESP32-P4-HMI-SubBoard" v1.2, the LCD adapter board from the P4 kit |
-| Touch | Capacitive, I2C. Believed to be a Goodix GT911; not yet confirmed |
+| Touch | Capacitive, Goodix GT911, I2C address `0x5d` |
 | Host | Raspberry Pi 4 Model B (8 GB), Ubuntu Server 24.04.5 LTS, kernel 6.8.0-1064-raspi |
 
 A Raspberry Pi 3B+ was the original target. The same driver should work there with different timing numbers; see the last step in the development steps.

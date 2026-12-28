@@ -4,7 +4,7 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Steps 1 to 3 have been run on the real board and passed. Everything from step 4 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 to 5 have been run on the real board and passed. Everything from step 6 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
@@ -12,8 +12,8 @@ Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` w
 | 1 | Build setup | Done 2026-12-28, [evidence](../evidence/01-build-setup/) |
 | 2 | First module | Done 2026-12-28, [evidence](../evidence/02-first-module/) |
 | 3 | A driver bound from the device tree | Done 2026-12-28 (pin voltage not measured), [evidence](../evidence/03-dt-bound-driver/) |
-| 4 | Wiring and power | Not started |
-| 5 | Talk to the touch chip by hand | Not started |
+| 4 | Wiring and power | Done 2026-12-28 (no voltages measured), [evidence](../evidence/04-wiring-power/) |
+| 5 | Talk to the touch chip by hand | Done 2026-12-28, [evidence](../evidence/05-touch-chip-by-hand/) |
 | 6 | Touch input | Not started |
 | 7 | Panel driver skeleton | Not started |
 | 8 | First picture | Not started |
@@ -276,12 +276,23 @@ Power the Pi off before connecting or disconnecting anything.
 
 Use the LCD ribbon cable from the P4 kit (the "reverse direction" one, with contacts on opposite faces at the two ends). It goes from J3 on the adapter board to the Pi connector marked DISPLAY.
 
-The other cable type mirrors the pin order, which connects the Pi's 3.3 V to the adapter's ground. Check with a multimeter before the first power-up, with the Pi unpowered and only the ribbon connected:
+The Pi's CAMERA connector looks identical, so check the label. The other cable type mirrors the pin order, which connects the Pi's 3.3 V to the adapter's ground.
+
+**With a multimeter,** check before the first power-up, with the Pi unpowered and only the ribbon connected:
 
 | Measure between | Expected |
 |---|---|
 | Adapter ground (J6 pin 2) and Pi ground (header pin 6) | Continuity |
 | Adapter ground (J6 pin 2) and Pi 3.3 V (header pin 1) | No continuity |
+
+**Without a multimeter,** use a ribbon already known to work between this adapter and the P4 board. Connect only the ribbon, power on, and scan for the touch chip:
+
+```
+sudo dtparam i2c_vc=on
+sudo i2cdetect -y 10
+```
+
+An answer at `5d` or `14` proves that 3.3 V, ground and both I2C lines are on the right pins. This is second best: a reversed ribbon is only discovered after power is applied. If nothing answers, power off and unplug at once.
 
 ### 4.2 Jumper wires
 
@@ -305,7 +316,7 @@ Go by the pin numbers in the adapter schematic and confirm them against the labe
 
 2. The backlight should light as soon as 5 V reaches the adapter. No picture is expected yet. Take a photo.
 
-3. Measure the adapter's test points against ground and write the readings down:
+3. With a multimeter, measure the adapter's test points against ground and write the readings down. Without one, a picture from the P4 board shows that the rails work:
 
    | Test point | Rail | Expected |
    |---|---|---|
@@ -315,17 +326,17 @@ Go by the pin numbers in the adapter schematic and confirm them against the labe
    | TP1 | LCD_VGL | −6 V |
    | TP3 | LCD_VCOM | about 3.15 V |
 
-4. Check that the Pi can drive the reset line. This holds the pin high until Ctrl-C:
+4. With a multimeter, check that the Pi can drive the reset line. This holds the pin high until Enter is pressed:
 
    ```
    sudo gpioset --mode=wait gpiochip0 17=1
    ```
 
-   Measure RESET_LCD on J6 pin 6: about 3.3 V while the command runs, 0 V after Ctrl-C.
+   Measure RESET_LCD on J6 pin 6: about 3.3 V while the command runs. Without a meter, this wire is first proven by the picture in step 8.
 
-**Done when:** the backlight is on, the five rails are in range, and the reset line follows the command.
+**Done when:** the ribbon is proven correct and the backlight is on. With a multimeter, also: the five rails are in range and the reset line follows the command.
 
-**Evidence** (in `evidence/04-wiring-power/` on the Mac): a photo of the wiring, a photo of the lit backlight, and a `README.md` with the two continuity results, the five rail voltages and the two reset-line voltages.
+**Evidence** (in `evidence/04-wiring-power/` on the Mac): a photo of the wiring, a photo of the lit backlight, and a `README.md` with the ribbon check used and any voltages measured.
 
 ---
 
@@ -338,11 +349,13 @@ The touch chip is powered from the ribbon's 3.3 V and its I2C lines are on ribbo
 1. Enable the display I2C bus:
 
    ```
-   echo 'dtparam=i2c_csi_dsi=on' | sudo tee -a /boot/firmware/config.txt
+   echo 'dtparam=i2c_vc=on' | sudo tee -a /boot/firmware/config.txt
    sudo reboot
    ```
 
-2. After the reboot, list the buses and scan the new one. On this board the display bus is expected to be number 10:
+   The board's overlay README also lists `i2c_csi_dsi`, but Ubuntu's device tree does not define it. `sudo dtparam i2c_vc=on` does the same without a reboot, until the next one.
+
+2. After the reboot, list the buses and scan the new one. On this board the display bus is number 10:
 
    ```
    E=~/Rpi3-P4-Display/evidence/05-touch-chip-by-hand; mkdir -p $E
@@ -616,7 +629,7 @@ Files added to the repository in this step: `04-panel/dkms.conf`. DKMS is the st
 
    ```
    E=~/Rpi3-P4-Display/evidence/11-reboots-updates; mkdir -p $E
-   grep -n -E "p4-display|i2c_csi_dsi|audio" /boot/firmware/config.txt | tee $E/config.txt
+   grep -n -E "p4-display|i2c_vc|audio" /boot/firmware/config.txt | tee $E/config.txt
    ```
 
 2. If the kernel was held in step 1, release it with `sudo apt-mark unhold linux-image-raspi linux-headers-raspi`. Then register the driver with DKMS. The name and version come from `dkms.conf`:

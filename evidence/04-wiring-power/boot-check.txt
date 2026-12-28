@@ -1,0 +1,13 @@
+# Read from the Pi after the first boot with ribbon, GND, RESET_LCD and 5V connected.
+$ uptime -s
+2026-12-28 15:32:03
+$ uname -r
+6.8.0-1068-raspi
+$ sudo vcgencmd get_throttled
+throttled=0x0
+$ sudo i2ctransfer -y 10 w2@0x5d 0x81 0x40 r4
+0x39 0x31 0x31 0x00
+$ sudo gpioinfo gpiochip0 | grep -E "line +17:"
+	line  17:     "GPIO17"       unused   input  active-high
+$ systemctl --failed --no-legend | wc -l
+0

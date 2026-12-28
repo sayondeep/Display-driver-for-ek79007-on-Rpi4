@@ -1,0 +1,6 @@
+i2c-0	unknown   	i2c-22-mux (chan_id 0)          	N/A
+i2c-1	unknown   	bcm2835 (i2c@7e804000)          	N/A
+i2c-10	unknown   	i2c-22-mux (chan_id 1)          	N/A
+i2c-20	unknown   	fef04500.i2c                    	N/A
+i2c-21	unknown   	fef09500.i2c                    	N/A
+i2c-22	unknown   	bcm2835 (i2c@7e205000)          	N/A

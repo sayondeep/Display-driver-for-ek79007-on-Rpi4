@@ -109,13 +109,13 @@ To add an entry, copy this template:
 
 - The kernel ships a Goodix touch driver (`goodix_ts`), and it is present as a module on the board.
 - With no interrupt line described, that driver polls the chip about 60 times a second, so the INT_TP wire is optional.
-- The stock `goodix` overlay targets I2C bus 1 at address `0x14`. The display's touch chip is on the display I2C bus, which appears as bus 10 once `dtparam=i2c_csi_dsi=on` is set.
+- The stock `goodix` overlay targets I2C bus 1 at address `0x14`. The display's touch chip is on the display I2C bus, which appears as bus 10 once `dtparam=i2c_vc=on` is set. *(Corrected in entry 15: this first said `i2c_csi_dsi`.)*
 
 **How we know:**
 
 - From source: `goodix.c` and `goodix-overlay.dts` in the 6.8 tree.
 - Measured: `modinfo goodix_ts` on the board; the `i2c_csi_dsi` parameter in the board's overlay README; the `i2c10` alias in the board's device tree.
-- Assumed: that the touch chip is a GT911. The P4 user guide does not name it.
+- Assumed: that the touch chip is a GT911. The P4 user guide does not name it. *(Confirmed in entry 15.)*
 
 **What it changes:** Touch needs only a project-specific overlay. Step 5 of the development steps confirms the chip and address first.
 
@@ -395,12 +395,93 @@ How [02-gpio-demo/p4-gpio-demo.c](../02-gpio-demo/p4-gpio-demo.c) is put togethe
 
 ---
 
+## Entry 15: Step 5 done; the touch chip is a GT911, and the ribbon is right (2026-12-28)
+
+**What we learned:**
+
+- With only the ribbon connected, a device answers at address `5d` on I2C bus 10. Its product ID register (`0x8140`) reads `0x39 0x31 0x31 0x00`, the text "911", so it is a GT911.
+- Reading a register over I2C takes two parts: write the register's address, then read the data. `i2ctransfer` does by hand what the touch driver does in code.
+- The chip can only reply if 3.3 V, ground and both I2C lines are on the right pins. So the scan also proves the ribbon's orientation and contact, without a multimeter. It does not test the display data lines.
+- The I2C lines work at the standard speed with the pull-up resistors already in the hardware.
+- `dtparam i2c_csi_dsi=on` failed with "Unknown parameter". The overlay README on the board lists that name, but the device tree Ubuntu ships does not define it. `i2c_vc` is the one that exists; it enables the same controller with both of its branches, bus 0 and bus 10.
+
+**How we know:** Measured: `scan.txt` and `product-id.txt` in [evidence/05-touch-chip-by-hand/](../evidence/05-touch-chip-by-hand/), and the parameter names in `/proc/device-tree/__overrides__`. From source: the adapter schematic, for how the touch chip is powered.
+
+The display, adapter and ribbon also worked with the P4 board after an earlier attempt on a Pi, so the hardware is known to be good. That attempt showed no picture, as expected without a driver.
+
+**What it changes:** Check a parameter name against the running device tree, not only the README. Steps 4 and 5 now use `i2c_vc` and describe the check without a multimeter.
+
+---
+
+## Entry 16: Step 4 done; the display is wired and powered (2026-12-28)
+
+**What we learned:**
+
+- With ground, reset and 5 V added to the ribbon, the backlight comes on and the Pi boots normally.
+- The Pi's supply copes with the display: the firmware reports no low-voltage or throttling events (`throttled=0x0`).
+- The touch chip still answers at `5d`.
+- There is no picture, as expected. The adapter holds the panel in reset until a driver raises GPIO17.
+
+**How we know:** Measured: `boot-check.txt` in [evidence/04-wiring-power/](../evidence/04-wiring-power/). The backlight was seen by eye. No voltages were measured, because no multimeter was available.
+
+**What it changes:** The reset wire is the one connection still unproven. If step 8 gives a black screen, check that wire first.
+
+---
+
+## Entry 17: How the overlay source file works (2026-12-28)
+
+Notes from walking through [02-gpio-demo/p4-gpio-demo-overlay.dts](../02-gpio-demo/p4-gpio-demo-overlay.dts). The file holds data, not code: it describes one device to the kernel.
+
+**What we learned:**
+
+| Piece | What it means |
+|---|---|
+| `/dts-v1/;` | The file format version. Every `.dts` starts with it |
+| `/plugin/;` | This is an overlay, an addition to an existing tree. It may use names it does not define, such as `&gpio` |
+| Outer `compatible = "brcm,bcm2835"` | Which boards the overlay is for. Pi overlays use this name by convention, even for the Pi 4 |
+| `fragment@0` | One change to the tree. An overlay can have several |
+| `target-path = "/"` | Where the change goes: the top level of the tree |
+| `__overlay__ { }` | Everything inside is merged into the tree at that place |
+| `p4-gpio-demo { }` | The device. Its name becomes the folder in `/proc/device-tree/` |
+| Inner `compatible = "p4-display,gpio-demo"` | What the device is. The kernel matches it to the driver's list |
+| `demo-gpios = <&gpio 17 0>` | The pin it uses. The driver asks for `"demo"` and the kernel adds `-gpios` |
+
+**The two `compatible` lines.** The file has two, and only the inner one finds the driver:
+
+| Line | Sits in | Describes | Merged into the tree |
+|---|---|---|---|
+| 16, `"brcm,bcm2835"` | The outer `/ { }` | The board | No, it is outside `__overlay__` |
+| 24, `"p4-display,gpio-demo"` | `p4-gpio-demo { }` | The device | Yes |
+
+For a device of our own the inner string can be anything, as long as the overlay and driver use exactly the same one. If they differ, the device still appears but `probe` never runs.
+
+**The three values in `<&gpio 17 0>`:**
+
+| Value | Meaning | In the Pi's memory |
+|---|---|---|
+| `&gpio` | Which GPIO controller | `00000007` |
+| `17` | Which pin | `00000011`, 17 in hexadecimal |
+| `0` | Active high: "on" means 3.3 V | `00000000` |
+
+`dtc` cannot know the controller's number, so it leaves a blank and records that `&gpio` belongs there. The Pi's firmware fills it in at boot. This is why `/plugin/` and the `-@` option are needed.
+
+**How we know:** From source: the overlay and driver files. Measured: the three values, read from `/proc/device-tree/p4-gpio-demo/demo-gpios` on the Pi, with `7` matching the GPIO controller's phandle.
+
+**What it changes:** The touch overlay in step 6 has the same structure, with these differences:
+
+| | GPIO demo | GT911 touch |
+|---|---|---|
+| Added under | The top level, `/` | The display's I2C bus |
+| `compatible` | Our own name | `goodix,gt911`, which the existing driver looks for |
+| Address | None | `reg = <0x5d>` |
+| Driver | Ours | Already in Ubuntu |
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |
 |---|---|
-| Is the touch chip a GT911, and at which address? | `i2cdetect` in step 5 |
-| Does the Pi have pull-up resistors on the display I2C lines? | Same scan; if nothing answers, measure the lines |
 | Which exact porch values give a stable picture at 600 Mbps? | Bring-up in step 8 |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
 | Do custom `.dtbo` files survive an Ubuntu kernel update? | Check after the first update, step 11 |
