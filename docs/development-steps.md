@@ -4,12 +4,12 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Only step 1 has been checked against the real board, and only to the extent that the package names exist in its apt sources. Everything from step 2 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Step 1 has been run on the real board and passed. Everything from step 2 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
 | 0 | Feasibility study | Done |
-| 1 | Build setup | In progress |
+| 1 | Build setup | Done 2026-12-28, [evidence](../evidence/01-build-setup/) |
 | 2 | First module | Code present, not built |
 | 3 | A driver bound from the device tree | Not started |
 | 4 | Wiring and power | Not started |

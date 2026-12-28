@@ -150,6 +150,23 @@ To add an entry, copy this template:
 
 ---
 
+## Entry 8: Step 1 done; a module is tied to one exact kernel build (2026-12-28)
+
+**What we learned:**
+
+- A module is built against the headers of one specific kernel. The headers package installs the kernel's build system at `/usr/src/linux-headers-<version>`, and `/lib/modules/<version>/build` is a link to it. Every module build in this project points at that link.
+- The kernel reports the compiler it was built with in `/proc/version`. Here it is GCC 13.3.0, the same version the Pi now has, which is what a module build wants.
+- `linux-headers-raspi` is a "follow the latest" package. It installed headers for `6.8.0-1068`, while the Pi is running `6.8.0-1064`. So a newer kernel is available, and Ubuntu may install it on its own through automatic security updates.
+
+**How we know:** Measured. [evidence/01-build-setup/](../evidence/01-build-setup/): `setup.txt` and `tools.txt`.
+
+**What it changes:**
+
+- Always build with `$(uname -r)` in the path, never a typed version number, so the build follows whichever kernel is running.
+- If `uname -r` changes after a reboot, rebuild every module before debugging anything else. Step 11 makes that automatic.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |

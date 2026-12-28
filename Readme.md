@@ -9,7 +9,7 @@ Planning and board setup. No driver code exists yet, and nothing has been tested
 | Stage | Steps | State |
 |---|---|---|
 | Feasibility study (datasheets, schematics, kernel sources) | 0 | Done |
-| A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Step 1 in progress |
+| A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Step 1 done; step 2 next |
 | B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Not started |
 | C. Touch input | 6 | Not started |
 | D. Display: driver skeleton, first picture, backlight | 7 to 9 | Not started |

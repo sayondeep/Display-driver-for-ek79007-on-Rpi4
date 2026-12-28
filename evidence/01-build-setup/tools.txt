@@ -1,0 +1,26 @@
+gcc          /usr/bin/gcc
+make         /usr/bin/make
+dtc          /usr/bin/dtc
+i2cdetect    /usr/sbin/i2cdetect
+i2ctransfer  /usr/sbin/i2ctransfer
+evtest       /usr/bin/evtest
+modetest     /usr/bin/modetest
+gpioinfo     /usr/bin/gpioinfo
+gpioset      /usr/bin/gpioset
+git          /usr/bin/git
+
+kernel built with:
+Linux version 6.8.0-1064-raspi (aarch64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #68-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug 14 10:05:02 UTC 2026
+
+headers folder:
+/usr/src/linux-headers-6.8.0-1064-raspi
+
+packages:
+build-essential 12.10ubuntu1
+device-tree-compiler 1.7.0-2build1
+evtest 1:1.35-1
+gpiod 1.6.3-1.1build1
+i2c-tools 4.3-4build2
+libdrm-tests 2.4.125-1ubuntu0.1~24.04.2
+linux-headers-6.8.0-1064-raspi 6.8.0-1064.68
+linux-headers-raspi 6.8.0-1068.72
