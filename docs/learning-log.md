@@ -167,6 +167,87 @@ To add an entry, copy this template:
 
 ---
 
+## Entry 9: How the hello module and its Makefile work (2026-12-28)
+
+Notes from walking through [hello/hello.c](../hello/hello.c) and [hello/Makefile](../hello/Makefile) before running step 2.
+
+**What we learned:**
+
+The source file, piece by piece:
+
+| Piece | What it does |
+|---|---|
+| `#include <linux/init.h>`, `<linux/module.h>` | Kernel headers, not C library ones. A module cannot use `stdio.h` or `printf` |
+| `hello_init` | Called once by the kernel at load time. Returning `0` means "loaded"; a negative error code makes the load fail |
+| `hello_exit` | Called once at unload time. A real driver undoes here whatever its init did |
+| `pr_info` | The kernel's `printf`. It writes to the kernel log, read with `dmesg` |
+| `static` | Keeps the function names private to the file, so they cannot clash with other kernel names |
+| `__init`, `__exit` | Mark code needed only at start-up or only at removal, so the kernel can free or drop it |
+| `module_init`, `module_exit` | Tell the kernel which functions are the entry and exit points. The kernel does not know our function names otherwise |
+| `MODULE_LICENSE("GPL")` | Stored in the module and shown by `modinfo`. Without a GPL-compatible licence the kernel is marked tainted and GPL-only functions are refused |
+
+The Makefile is read twice, by two different programs:
+
+| Line | Read by | What it does |
+|---|---|---|
+| `obj-m += hello.o` | The kernel's build system | "Build `hello.o` as a loadable module." It works out that `hello.o` comes from `hello.c` |
+| `KDIR ?= /lib/modules/$(shell uname -r)/build` | Our `make` | Where the kernel's build system lives: the headers folder for the running kernel |
+| `all:` and `clean:` | Our `make` | What runs for `make` and `make clean` |
+
+The line under `all:` hands the work to the kernel's build system:
+
+```
+$(MAKE) -C $(KDIR) M=$(CURDIR) modules
+```
+
+| Part | Question it answers |
+|---|---|
+| `-C $(KDIR)` | Whose Makefile to run: the kernel's |
+| `M=$(CURDIR)` | Where the module source is: this folder |
+| `modules` | What job to do |
+| `obj-m` line | Which files in that folder become modules |
+
+`modules` is a make target, a named job defined in the kernel's top-level Makefile. It is not a language keyword. The same line with a different last word does a different job: `clean` deletes the build output, and `modules_install` copies the `.ko` into `/lib/modules/<version>/` so the kernel can find it at boot.
+
+Asking for `modules` runs three stages:
+
+1. Compile `hello.c` into `hello.o`.
+2. Generate and compile `hello.mod.c`, a small file holding the metadata and the kernel version stamp.
+3. Link both into `hello.ko`, the loadable module.
+
+What happens on load and unload:
+
+| Command | What the kernel does |
+|---|---|
+| `sudo insmod hello.ko` | Checks the version stamp and the signature, copies the code into kernel memory, connects the module's calls to the kernel's own functions, then calls `hello_init` |
+| `sudo rmmod hello` | Calls `hello_exit`, then frees the module's memory |
+
+**How we know:** From source: the two files in `hello/` and how the kernel's build system treats them. Measured: the three build stages appear as `CC`, `MODPOST` and `LD` in [evidence/02-first-module/build.txt](../evidence/02-first-module/build.txt).
+
+**What it changes:** Every driver in this project has this same outline. The difference is that a driver's init registers the driver with a subsystem, where this one only prints. The Makefile for each later module is this one with a different name on the `obj-m` line.
+
+---
+
+## Entry 10: Step 2 done; what the kernel says when it loads our module (2026-12-28)
+
+**What we learned:**
+
+- The build has three stages, visible in the output: `CC` compiles `hello.c`, `MODPOST` generates the metadata file, `LD` links `hello.ko`.
+- `vermagic` is the kernel version stamp inside the module. Ours reads `6.8.0-1064-raspi SMP preempt mod_unload modversions aarch64`.
+- Loading any module built outside the kernel tree marks the kernel as "tainted" and logs it once: `hello: loading out-of-tree module taints kernel`. Taint is a flag for people reading bug reports; it does not change how the kernel runs.
+- The predicted "module verification failed" warning did not appear. The prediction was wrong about this board: the kernel prints that message once per boot, and an unsigned module shipped by Ubuntu (`vc_sm_cma`) had already triggered it at 34 seconds.
+- Two build messages are harmless. "The compiler differs" compares name and version text, and both compilers are GCC 13.3.0. "Skipping BTF generation" is about optional debugging information.
+
+**How we know:** Measured. [evidence/02-first-module/](../evidence/02-first-module/), in particular `build.txt`, `dmesg.txt` and `signature-check.txt`.
+
+**What it changes:**
+
+- A missing warning is worth checking, not assuming. Here the check took one `dmesg` search.
+- Unsigned modules load on this board (`sig_enforce` is `N`), so module signing is not needed for this project.
+- The same build messages will appear for every module we build; they can be ignored.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |

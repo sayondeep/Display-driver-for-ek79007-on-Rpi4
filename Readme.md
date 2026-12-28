@@ -9,7 +9,7 @@ Planning and board setup. No driver code exists yet, and nothing has been tested
 | Stage | Steps | State |
 |---|---|---|
 | Feasibility study (datasheets, schematics, kernel sources) | 0 | Done |
-| A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Step 1 done; step 2 next |
+| A. Foundations: build setup, first module, a driver bound from the device tree | 1 to 3 | Steps 1 and 2 done; step 3 next |
 | B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Not started |
 | C. Touch input | 6 | Not started |
 | D. Display: driver skeleton, first picture, backlight | 7 to 9 | Not started |
@@ -35,7 +35,7 @@ All code for the project lives here. It is edited on the Mac, copied to the Pi a
 
 | Folder | Contents | State |
 |---|---|---|
-| [hello/](hello/) | First kernel module, a toolchain check | Present, not yet built |
+| [hello/](hello/) | First kernel module, a toolchain check | Built and loaded on the Pi |
 | `gpio-demo/` | Small driver bound from the device tree | Added in step 3 |
 | `overlays/` | Device tree overlay sources | Added in steps 3, 6, 7 and 9 |
 | `driver/` | Panel driver module for the EK79007 | Added in steps 7 and 8 |

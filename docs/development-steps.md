@@ -4,13 +4,13 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Step 1 has been run on the real board and passed. Everything from step 2 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 and 2 have been run on the real board and passed. Everything from step 3 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
 | 0 | Feasibility study | Done |
 | 1 | Build setup | Done 2026-12-28, [evidence](../evidence/01-build-setup/) |
-| 2 | First module | Code present, not built |
+| 2 | First module | Done 2026-12-28, [evidence](../evidence/02-first-module/) |
 | 3 | A driver bound from the device tree | Not started |
 | 4 | Wiring and power | Not started |
 | 5 | Talk to the touch chip by hand | Not started |
@@ -156,7 +156,15 @@ The code is in [hello/](../hello/): `hello.c` and a `Makefile`. The `Makefile` n
 
 **Evidence:** `build.txt`, `modinfo.txt`, `lsmod.txt`, `dmesg.txt`.
 
-The first load also logs "module verification failed ... tainting kernel". That is expected: this kernel checks module signatures but does not require them.
+Messages that look like problems and are not:
+
+| Message | Where | Why it is harmless |
+|---|---|---|
+| "the compiler differs from the one used to build the kernel" | Build | Both are GCC 13.3.0; the check compares the full name and version text |
+| "Skipping BTF generation ... due to unavailability of vmlinux" | Build | Optional debugging information that needs the full kernel image |
+| "loading out-of-tree module taints kernel" | Kernel log, once per boot | A marker for bug reports; the kernel runs the same |
+
+This kernel checks module signatures but does not require them, so the unsigned module loads.
 
 ---
 

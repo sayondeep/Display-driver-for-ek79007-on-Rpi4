@@ -1,0 +1,3 @@
+[ 4272.902173] hello: loading out-of-tree module taints kernel.
+[ 4272.902520] hello: loaded
+[ 4314.827411] hello: unloaded

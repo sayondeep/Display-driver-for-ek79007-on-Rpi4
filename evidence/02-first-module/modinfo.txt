@@ -1,0 +1,7 @@
+filename:       /home/ubuntu/Rpi3-P4-Display/hello/hello.ko
+description:    Toolchain check module
+license:        GPL
+srcversion:     FD630DF668E0F38F799A0FC
+depends:        
+name:           hello
+vermagic:       6.8.0-1064-raspi SMP preempt mod_unload modversions aarch64

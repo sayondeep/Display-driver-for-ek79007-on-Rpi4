@@ -1,0 +1,22 @@
+# Follow-up check: why did loading hello.ko not log "module verification failed"?
+# Run on the Pi on 2026-12-28, after the step's own commands.
+
+$ sudo dmesg | grep -i -E "taint|verification|signature|hello"
+[   34.923494] vc_sm_cma: module verification failed: signature and/or required key missing - tainting kernel
+[ 4272.902173] hello: loading out-of-tree module taints kernel.
+[ 4272.902520] hello: loaded
+[ 4314.827411] hello: unloaded
+
+$ cat /proc/sys/kernel/tainted
+13312
+
+$ cat /sys/module/module/parameters/sig_enforce
+N
+
+$ grep -E "CONFIG_MODULE_SIG(_ALL|_FORCE)?=" /boot/config-$(uname -r)
+CONFIG_MODULE_SIG=y
+CONFIG_MODULE_SIG_ALL=y
+
+# Does the file end with the "Module signature appended" marker? 1 = signed, 0 = unsigned.
+hello.ko:                         0
+goodix_ts.ko (shipped by Ubuntu): 1
