@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Step 7 of docs/development-steps.md.
+ *
+ * Switches on the Pi's DSI output and describes the panel connected to it.
+ * The driver is panel-ek79007.c in this folder.
+ *
+ * Build:   dtc -@ -I dts -O dtb -o p4-display-panel.dtbo p4-display-panel-overlay.dts
+ * Install: copy the .dtbo to /boot/firmware/overlays/ and add
+ *          "dtoverlay=p4-display-panel" to /boot/firmware/config.txt
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2835";
+
+	fragment@0 {
+		/* The DSI hardware behind the Pi's DISPLAY connector. */
+		target = <&dsi1>;
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			/* It is off by default. */
+			status = "okay";
+
+			/* The Pi's end of the video link. */
+			port {
+				dsi_out: endpoint {
+					remote-endpoint = <&panel_in>;
+				};
+			};
+
+			panel@0 {
+				/* Must match the string in panel-ek79007.c. */
+				compatible = "p4-display,ek79007";
+
+				/* DSI channel 0, the usual one for a single panel. */
+				reg = <0>;
+
+				/* The panel's end of the video link. */
+				port {
+					panel_in: endpoint {
+						remote-endpoint = <&dsi_out>;
+					};
+				};
+			};
+		};
+	};
+};

@@ -4,7 +4,7 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Steps 1 to 6 have been run on the real board and passed. Everything from step 7 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 to 7 have been run on the real board and passed. Everything from step 8 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
@@ -15,7 +15,7 @@ Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` w
 | 4 | Wiring and power | Done 2026-12-28 (no voltages measured), [evidence](../evidence/04-wiring-power/) |
 | 5 | Talk to the touch chip by hand | Done 2026-12-28, [evidence](../evidence/05-touch-chip-by-hand/) |
 | 6 | Touch input | Done 2026-12-28, [evidence](../evidence/06-touch-input/) |
-| 7 | Panel driver skeleton | Not started |
+| 7 | Panel driver skeleton | Done 2026-12-28, [evidence](../evidence/07-panel-skeleton/) |
 | 8 | First picture | Not started |
 | 9 | Backlight control | Not started |
 | 10 | Touch and picture together | Not started |
@@ -435,13 +435,16 @@ If the axes are swapped or mirrored, that is fixed with properties in the overla
 
 The skeleton is a DSI driver that registers a panel and reports one video mode. It does not yet reset the panel or send it any commands.
 
-Files added to the repository in this step: `04-panel/panel-ek79007.c`, `04-panel/Makefile`, `04-panel/p4-display-panel-overlay.dts`.
+The code is in [04-panel/](../04-panel/): `panel-ek79007.c`, a `Makefile` and `p4-display-panel-overlay.dts`.
+
+**Once the overlay is installed, HDMI depends on this driver too.** The Pi's display system waits until every enabled output is ready before it starts any of them. If the panel driver is missing or does not load, HDMI also stays without a display driver. SSH is not affected.
 
 | Setting | Value | Source |
 |---|---|---|
 | Data lanes | 2 | Adapter schematic; Pi connector |
 | Pixel format | RGB888 | Panel datasheet |
-| Pixel clock | At most 50 MHz, so the link runs at 600 Mbps per lane | Learning log, entry 3 |
+| Pixel clock | 50 MHz, so the link runs at 600 Mbps per lane | Learning log, entry 3 |
+| Total size with blanking | 1312 × 635, which gives 60 Hz | Datasheet page 37, within the 2-lane limits |
 | Kernel API | The 6.8 style (`drm_panel_init`, `mipi_dsi_dcs_write_seq`) | Learning log, entry 4 |
 
 1. Sync the repository to the Pi.
@@ -457,8 +460,7 @@ Files added to the repository in this step: `04-panel/panel-ek79007.c`, `04-pane
 3. Install the module so the kernel can load it automatically at boot:
 
    ```
-   sudo make -C /lib/modules/$(uname -r)/build M=$PWD modules_install
-   sudo depmod -a
+   sudo make install
    ```
 
    Warnings about a missing signing key are expected here.
@@ -512,8 +514,7 @@ Keep an HDMI monitor or the SSH session available; the display may stay black on
    ```
    cd ~/Rpi3-P4-Display/04-panel
    make
-   sudo make -C /lib/modules/$(uname -r)/build M=$PWD modules_install
-   sudo depmod -a
+   sudo make install
    sudo reboot
    ```
 

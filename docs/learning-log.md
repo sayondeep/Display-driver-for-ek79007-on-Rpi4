@@ -558,6 +558,32 @@ The kernel's rules on tools and AI:
 
 ---
 
+## Entry 21: Step 7 done; Linux knows our panel (2026-12-28)
+
+**What we learned:**
+
+- A picture needs two drivers. `vc4`, already in Ubuntu, runs the Pi's display hardware. Our `panel-ek79007` knows this one panel: its size, its timing and, from step 8, how to switch it on.
+- How [04-panel/panel-ek79007.c](../04-panel/panel-ek79007.c) is put together:
+
+| Part | What it does |
+|---|---|
+| `ek79007_mode` | The video mode: 1024 × 600 plus the invisible margins, 1312 × 635 in total, at 50 MHz |
+| `get_modes` | Hands that mode to the display system when asked |
+| `probe` | Sets 2 lanes and 24-bit colour, registers the panel, then tells `vc4` it is ready (`mipi_dsi_attach`) |
+| `remove` | Undoes `probe` in the reverse order |
+
+- In the overlay, a pair of `remote-endpoint` lines link the Pi's end of the video connection to the panel's end, and back. `vc4` follows that link to find our driver.
+- The kernel log mentions "Fixed dependency cycle(s)" for the DSI output and the panel. That is the same pair of links pointing at each other. The kernel handles it, and it is harmless.
+- `sudo make install` puts the `.ko` in `/lib/modules/<version>/updates/` and runs `depmod`, which updates the list of drivers and the devices they handle. After that the kernel loads our driver by itself at boot.
+- The Pi chose exactly the link speed we planned: 600 Mbps per lane.
+- `vc4` starts only when every enabled output is ready. If our driver is missing, HDMI stops working too. SSH is not affected.
+
+**How we know:** Measured: [evidence/07-panel-skeleton/](../evidence/07-panel-skeleton/). From source: `vc4` waiting for the panel, in `vc4_dsi.c` and `vc4_drv.c`; we have not tested it by removing the driver.
+
+**What it changes:** The overlay, the link between the two drivers, the mode and the link speed are known to be good. The Pi is already sending a picture. If step 8 gives a black screen, the fault is in the reset wire or the start-up commands.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |

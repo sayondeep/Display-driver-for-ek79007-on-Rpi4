@@ -1,0 +1,8 @@
+card0
+card1
+card1-DSI-1
+card1-HDMI-A-1
+card1-HDMI-A-2
+card1-Writeback-1
+renderD128
+version
