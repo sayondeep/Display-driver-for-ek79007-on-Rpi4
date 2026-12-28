@@ -1,0 +1,35 @@
+ 900 px52 burst1 nolp0 h10/160/160 line26.0us        0000 0000 0000  clean
+ 750 px60 burst0 nolp0 h10/160/160 line22.6us        1800 0000 0000  ERROR
+ 750 px60 burst1 nolp0 h10/160/160 line22.6us        1800 0000 0000  ERROR
+ 750 px60 burst0 nolp1 h10/160/160 line22.6us        1800 0000 0000  ERROR
+ 750 px60 burst1 nolp1 h10/160/160 line22.6us        1800 0000 0000  ERROR
+ 750 px60 burst0 nolp0 h10/250/250 line25.6us        0000 0000 0000  clean
+ 750 px60 burst1 nolp0 h10/250/250 line25.6us        0000 0000 0000  clean
+ 750 px60 burst0 nolp1 h10/250/250 line25.6us        1800 0000 0000  ERROR
+ 750 px60 burst1 nolp1 h10/250/250 line25.6us        1800 0000 0000  ERROR
+ 750 px60 burst0 nolp0 h90/230/216 line26.0us        1800 0000 0000  ERROR
+ 750 px60 burst1 nolp0 h90/230/216 line26.0us        0000 0000 0000  clean
+ 750 px60 burst0 nolp1 h90/230/216 line26.0us        1800 0000 0000  ERROR
+ 750 px60 burst1 nolp1 h90/230/216 line26.0us        0000 0000 0000  clean
+ 750 px60 burst0 nolp0 h10/160/250 line24.1us        0000 0000 0000  clean
+ 750 px60 burst1 nolp0 h10/160/250 line24.1us        1800 0000 0000  ERROR
+ 750 px60 burst0 nolp1 h10/160/250 line24.1us        0000 0000 0000  clean
+ 750 px60 burst1 nolp1 h10/160/250 line24.1us        0000 0000 0000  clean
+1000 px80 burst0 nolp0 h10/160/160 line16.9us        0000 0000 0000  clean
+1000 px80 burst1 nolp0 h10/160/160 line16.9us        0000 0000 0000  clean
+1000 px80 burst0 nolp1 h10/160/160 line16.9us        0000 0000 0000  clean
+1000 px80 burst1 nolp1 h10/160/160 line16.9us        0000 0000 0000  clean
+1000 px80 burst0 nolp0 h10/255/255 line19.3us        1800 0000 0000  ERROR
+1000 px80 burst1 nolp0 h10/255/255 line19.3us        0000 0000 0000  clean
+1000 px80 burst0 nolp1 h10/255/255 line19.3us        1800 0000 0000  ERROR
+1000 px80 burst1 nolp1 h10/255/255 line19.3us        1800 0000 0000  ERROR
+1000 px80 burst0 nolp0 h100/255/255 line20.4us       0000 0000 0000  clean
+1000 px80 burst1 nolp0 h100/255/255 line20.4us       1800 0000 0000  ERROR
+1000 px80 burst0 nolp1 h100/255/255 line20.4us       0000 0000 0000  clean
+1000 px80 burst1 nolp1 h100/255/255 line20.4us       1800 0000 0000  ERROR
+1000 px80 burst0 nolp0 h255/255/255 line22.4us       1800 0000 0000  ERROR
+1000 px80 burst1 nolp0 h255/255/255 line22.4us       1800 0000 0000  ERROR
+1000 px80 burst0 nolp1 h255/255/255 line22.4us       1800 0000 0000  ERROR
+1000 px80 burst1 nolp1 h255/255/255 line22.4us       0000 0000 0000  clean
+ 900 px52 burst1 nolp0 h10/160/160 line26.0us        0000 0000 0000  clean
+I (31268) check: holding this picture

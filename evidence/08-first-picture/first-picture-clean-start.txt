@@ -1,0 +1,44 @@
+Step 8: first picture on the Raspberry Pi 4
+===========================================
+Seen on the Pi's display by eye: colour bars, with the red marker box at the top left. The test
+picture draws that box at the first pixel of the first line, so the picture is the right way up
+and starts in the right place. State of the Pi while the picture was up
+(read from the Pi's own registers, the panel was not disturbed):
+
+2026-12-28 22:41:10
+6.8.0-1068-raspi
+       DSI1_CTRL = 0x00002801
+       DSI1_STAT = 0x00020000
+ DSI1_DISP0_CTRL = 0x0001939d
+ DSI1_DISP1_CTRL = 0x00000005
+   DSI1_INT_STAT = 0x00000000
+       DSI1_PHYC = 0x00510011
+	mode: "r600": 60 49980 1024 1152 1162 1312 600 612 613 635 0x48 0x0
+[   12.336565] panel-ek79007 fe700000.dsi.0: panel on
+[   12.336586] panel-ek79007 fe700000.dsi.0: video left alone: CTRL 00002801 DISP0 0001901d
+
+What made the difference
+------------------------
+DISP0_CTRL 0x0001901d (driver default)  -> black, panel reports an error on every start
+DISP0_CTRL 0x0001939d (bits 7, 8, 9 set) -> clean and visible, IF the video is started
+                                            while the first thing sent is a filler packet
+bit 7 = filler in the gap before the picture, bit 8 = after it, bit 9 = in the empty lines.
+With all three on, the data lanes never return to rest between lines.
+
+How it was tested: stop the video, read a register twice until the panel reports no error,
+run the video for the given time, stop, read again.  "." = no error, "E" = error report,
+number = bursts seen.  600 Mbps, 24 bit, 50 MHz, end-of-burst marker on, sync-end on.
+
+filler bits        2us     5us    12us    30us   100us   600us     3ms    17ms
+0 none  (default) ?EEE1   EEEE2   EEEE2   EEEE3   EEEE8  EEEE41 EEEE194 EEEE1257
+2 after picture   ....1   EEEE2   EEEE2   EEEE2   EEEE5  EEEE23 EEEE115 EEEE648
+3 before + after  ....1   ....1   ....1   ....1   ....1   EEEE5  EEEE36  EEEn36
+7 all three       ....1   ....1   ....1   ....1   ....1   ....1   ....1   ....1
+7 all three, longer:  17 ms .... | 40 ms .... | 120 ms .... | 400 ms ....
+
+The same sync packets sent as single commands: 10 of 10 clean, every type, marker on or off.
+All 20 readable panel registers are identical on the Pi and on the ESP32-P4.
+
+Not proven: WHY the panel rejects a burst that starts with a sync or picture packet.
+Measured earlier: such bursts are about 20 byte-times longer than the same packet sent as a
+command. The ESP32-P4 does let the lanes rest between lines and the panel accepts it.

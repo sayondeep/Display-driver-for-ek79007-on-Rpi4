@@ -3,24 +3,71 @@
  * DSI panel driver for the 7-inch 1024x600 display of the
  * ESP32-P4-Function-EV-Board (EK79007 driver chip).
  *
- * Step 7 of docs/development-steps.md: the skeleton. It tells Linux that a
- * panel exists and which video mode it needs. It does not reset the panel or
- * send it any commands yet, so the screen stays black. Step 8 adds that.
+ * Tells Linux which video mode the panel needs (step 7 of
+ * docs/development-steps.md) and switches the panel on and off (step 8).
+ *
+ * The start-up commands are the ones Espressif's ESP-IDF driver
+ * (esp_lcd_ek79007) sends to this same display.
  *
  * Written for the 6.8 kernel API.
  */
+#include <linux/delay.h>
+#include <linux/gpio/consumer.h>
+#include <linux/io.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
+#include <linux/of.h>
+#include <linux/platform_device.h>
+
+#include <video/mipi_display.h>
 
 #include <drm/drm_mipi_dsi.h>
 #include <drm/drm_modes.h>
 #include <drm/drm_panel.h>
 #include <drm/drm_probe_helper.h>
 
+/* EK79007 registers, from its datasheet. */
+#define EK79007_GAMMA1		0x80	/* 0x80 to 0x86: colour curve */
+#define EK79007_GAMMA2		0x81
+#define EK79007_GAMMA3		0x82
+#define EK79007_GAMMA4		0x83
+#define EK79007_GAMMA5		0x84
+#define EK79007_GAMMA6		0x85
+#define EK79007_GAMMA7		0x86
+#define EK79007_TEST_CTRL	0xb1
+#define EK79007_BIST		0x08	/* bit 3; show the built-in test pictures */
+#define EK79007_PANEL_CTRL	0xb2
+#define EK79007_2_LANES		0x10	/* bit 4; the default, 0, is 4 lanes */
+
+/*
+ * Registers of the Pi 4's DSI block, from the kernel's vc4_dsi.c. See
+ * ek79007_enable() for why a panel driver touches them.
+ */
+#define PI_DSI_DISP0_CTRL	0x28
+#define PI_DSI_DISP0_ENABLE	BIT(0)	/* send the video */
+#define PI_DSI_DISP0_FILL_HBP	BIT(7)	/* gap before the picture in a line */
+#define PI_DSI_DISP0_FILL_HFP	BIT(8)	/* gap after the picture in a line */
+#define PI_DSI_DISP0_FILL_VBLP	BIT(9)	/* the empty lines between frames */
+#define PI_DSI_DISP0_FILL_ALL	(PI_DSI_DISP0_FILL_HBP | \
+				 PI_DSI_DISP0_FILL_HFP | \
+				 PI_DSI_DISP0_FILL_VBLP)
+#define PI_DSI_STAT		0x38
+#define PI_DSI_STAT_LANE0_IDLE	BIT(24)	/* write 1 to clear */
+
+/*
+ * For fault-finding. When set, the panel draws its own test pictures and
+ * ignores the video from the Pi. Read each time the panel is switched on.
+ */
+static bool bist;
+module_param(bist, bool, 0644);
+MODULE_PARM_DESC(bist, "Show the panel's built-in test pictures (default: off)");
+
 /* Everything the driver remembers about one panel. */
 struct ek79007 {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
+	struct gpio_desc *reset;
+	void __iomem *pi_dsi;	/* the Pi 4's DSI registers, or NULL */
 };
 
 /*
@@ -57,10 +104,202 @@ static int ek79007_get_modes(struct drm_panel *panel,
 	return drm_connector_helper_get_modes_fixed(connector, &ek79007_mode);
 }
 
-/* Step 8 adds .prepare (switch the panel on) and .unprepare (off). */
+/*
+ * Reset pulse, with the delays from the datasheet's power-on sequence.
+ * 1 means "in reset" and 0 means "running": the overlay marks the pin as
+ * active low, so the kernel turns 1 into 0 V.
+ */
+static void ek79007_reset(struct ek79007 *ctx)
+{
+	gpiod_set_value_cansleep(ctx->reset, 0);
+	msleep(20);
+	gpiod_set_value_cansleep(ctx->reset, 1);
+	msleep(30);
+	gpiod_set_value_cansleep(ctx->reset, 0);
+	msleep(55);
+}
+
+/* mipi_dsi_dcs_write_seq() returns from this function if a command fails. */
+static int ek79007_send_init(struct ek79007 *ctx)
+{
+	struct mipi_dsi_device *dsi = ctx->dsi;
+	int ret;
+
+	/* The panel starts in 4-lane mode; only 2 lanes are connected. */
+	mipi_dsi_dcs_write_seq(dsi, EK79007_PANEL_CTRL, EK79007_2_LANES);
+
+	mipi_dsi_dcs_write_seq(dsi, EK79007_GAMMA1, 0x8b);
+	mipi_dsi_dcs_write_seq(dsi, EK79007_GAMMA2, 0x78);
+	mipi_dsi_dcs_write_seq(dsi, EK79007_GAMMA3, 0x84);
+	mipi_dsi_dcs_write_seq(dsi, EK79007_GAMMA4, 0x88);
+	mipi_dsi_dcs_write_seq(dsi, EK79007_GAMMA5, 0xa8);
+	mipi_dsi_dcs_write_seq(dsi, EK79007_GAMMA6, 0xe3);
+	mipi_dsi_dcs_write_seq(dsi, EK79007_GAMMA7, 0x88);
+
+	if (bist)
+		mipi_dsi_dcs_write_seq(dsi, EK79007_TEST_CTRL, EK79007_BIST);
+
+	/* Wake the panel up. */
+	ret = mipi_dsi_dcs_exit_sleep_mode(dsi);
+	if (ret < 0)
+		return ret;
+	msleep(120);
+
+	return 0;
+}
+
+/* Switch the panel on. Called before the Pi starts sending the picture. */
+static int ek79007_prepare(struct drm_panel *panel)
+{
+	struct ek79007 *ctx = container_of(panel, struct ek79007, panel);
+	int ret;
+
+	ek79007_reset(ctx);
+
+	ret = ek79007_send_init(ctx);
+	if (ret) {
+		dev_err(panel->dev, "start-up commands failed: %d\n", ret);
+		gpiod_set_value_cansleep(ctx->reset, 1);
+		return ret;
+	}
+
+	dev_info(panel->dev, "panel on%s\n", bist ? ", test pictures" : "");
+	return 0;
+}
+
+/*
+ * Stop the video while data lane 0 rests between two lines, so that no packet
+ * is cut in half. A line takes 26 us; it gives up after about 100 us.
+ *
+ * The gaps must not be filled for this. Otherwise there is no rest to wait for,
+ * and the Pi can go on sending filler, so that no command gets through.
+ */
+static void ek79007_pause_video(struct ek79007 *ctx)
+{
+	void __iomem *stat = ctx->pi_dsi + PI_DSI_STAT;
+	void __iomem *disp0 = ctx->pi_dsi + PI_DSI_DISP0_CTRL;
+	unsigned long flags;
+	u32 val;
+	int i;
+
+	/*
+	 * Have ordinary video running for at least a frame (17 ms). Straight after
+	 * power-on there may be no lines to wait for yet.
+	 */
+	val = readl(disp0) & ~PI_DSI_DISP0_FILL_ALL;
+	writel(val | PI_DSI_DISP0_ENABLE, disp0);
+	msleep(20);
+
+	local_irq_save(flags);
+	/* First see the lane busy, then idle: that is the start of a gap. */
+	for (i = 0; i < 500; i++) {
+		writel(PI_DSI_STAT_LANE0_IDLE, stat);
+		if (!(readl(stat) & PI_DSI_STAT_LANE0_IDLE))
+			break;
+		ndelay(100);
+	}
+	for (i = 0; i < 500; i++) {
+		if (readl(stat) & PI_DSI_STAT_LANE0_IDLE)
+			break;
+		ndelay(100);
+	}
+	writel(val & ~PI_DSI_DISP0_ENABLE, disp0);
+	local_irq_restore(flags);
+
+	usleep_range(1500, 2000);
+}
+
+/*
+ * Start the video again in a way this panel accepts.
+ *
+ * Between lines the Pi lets the data lanes rest (LP-11) and wakes them for the
+ * next packet. The EK79007 rejects every wake-up that begins with a sync or
+ * picture packet from the Pi's video hardware: it reports an error and stays
+ * black. It accepts a wake-up that begins with a filler (blanking) packet.
+ * Measured in evidence/08-first-picture/first-picture-clean-start.txt.
+ *
+ * So fill every gap, which keeps the lanes awake all the time, and restart
+ * from inside a gap, so that the one remaining wake-up begins with filler.
+ *
+ * The Pi's DSI driver has no option for this, so it is done here, behind its
+ * back. A clean solution would be a change to vc4_dsi.c.
+ */
+static int ek79007_enable(struct drm_panel *panel)
+{
+	struct ek79007 *ctx = container_of(panel, struct ek79007, panel);
+	void __iomem *disp0;
+	u8 mode;
+	int ret;
+
+	if (!ctx->pi_dsi)
+		return 0;
+	disp0 = ctx->pi_dsi + PI_DSI_DISP0_CTRL;
+
+	ek79007_pause_video(ctx);
+
+	/* A read makes the panel hand over, and forget, its earlier errors. */
+	ret = mipi_dsi_dcs_read(ctx->dsi, MIPI_DCS_GET_POWER_MODE, &mode, 1);
+	if (ret < 0)
+		dev_warn(panel->dev, "panel does not answer: %d\n", ret);
+
+	writel(readl(disp0) | PI_DSI_DISP0_FILL_ALL | PI_DSI_DISP0_ENABLE, disp0);
+
+	dev_info(panel->dev, "video on, gaps filled\n");
+	return 0;
+}
+
+/* Put the panel to sleep. Called while the DSI link is still running. */
+static int ek79007_disable(struct drm_panel *panel)
+{
+	struct ek79007 *ctx = container_of(panel, struct ek79007, panel);
+	int ret;
+
+	/* With every gap filled there is no room for a command: make some. */
+	if (ctx->pi_dsi)
+		ek79007_pause_video(ctx);
+
+	ret = mipi_dsi_dcs_enter_sleep_mode(ctx->dsi);
+	if (ret < 0)
+		dev_warn(panel->dev, "sleep command failed: %d\n", ret);
+	msleep(50);
+
+	return 0;
+}
+
+/* Switch the panel off. Called after the picture has stopped. */
+static int ek79007_unprepare(struct drm_panel *panel)
+{
+	struct ek79007 *ctx = container_of(panel, struct ek79007, panel);
+
+	gpiod_set_value_cansleep(ctx->reset, 1);
+
+	dev_info(panel->dev, "panel off\n");
+	return 0;
+}
+
 static const struct drm_panel_funcs ek79007_funcs = {
+	.prepare = ek79007_prepare,
+	.enable = ek79007_enable,
+	.disable = ek79007_disable,
+	.unprepare = ek79007_unprepare,
 	.get_modes = ek79007_get_modes,
 };
+
+/* Find the DSI registers, but only on the Pi 4, where the bits are known. */
+static void __iomem *ek79007_map_pi_dsi(struct mipi_dsi_device *dsi)
+{
+	struct device *host = dsi->host->dev;
+	struct resource *res;
+
+	if (!of_device_is_compatible(host->of_node, "brcm,bcm2711-dsi1"))
+		return NULL;
+
+	res = platform_get_resource(to_platform_device(host), IORESOURCE_MEM, 0);
+	if (!res)
+		return NULL;
+
+	return devm_ioremap(&dsi->dev, res->start, resource_size(res));
+}
 
 static int ek79007_probe(struct mipi_dsi_device *dsi)
 {
@@ -75,14 +314,34 @@ static int ek79007_probe(struct mipi_dsi_device *dsi)
 	ctx->dsi = dsi;
 	mipi_dsi_set_drvdata(dsi, ctx);
 
-	/* How the Pi must talk to this panel. */
+	/* Claim the reset pin and hold the panel in reset until prepare. */
+	ctx->reset = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
+	if (IS_ERR(ctx->reset))
+		return dev_err_probe(dev, PTR_ERR(ctx->reset),
+				     "cannot get reset GPIO\n");
+
+	ctx->pi_dsi = ek79007_map_pi_dsi(dsi);
+	if (!ctx->pi_dsi)
+		dev_warn(dev, "not a Pi 4 DSI port: the panel may stay black\n");
+
+	/*
+	 * How the Pi must talk to this panel.
+	 *
+	 * LPM: send commands at low speed.
+	 * CLOCK_NON_CONTINUOUS: let the clock lane go idle when there is nothing
+	 * to send. The datasheet wants every lane idle while the panel is reset;
+	 * without this flag the Pi's clock is already running by then.
+	 */
 	dsi->lanes = 2;
 	dsi->format = MIPI_DSI_FMT_RGB888;
-	dsi->mode_flags = MIPI_DSI_MODE_VIDEO;
+	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_LPM |
+			  MIPI_DSI_CLOCK_NON_CONTINUOUS;
 
 	/* Register the panel, so that the display system can find it. */
 	drm_panel_init(&ctx->panel, dev, &ek79007_funcs,
 		       DRM_MODE_CONNECTOR_DSI);
+	/* Have the DSI link up and idle before prepare sends commands. */
+	ctx->panel.prepare_prev_first = true;
 	drm_panel_add(&ctx->panel);
 
 	/* Tell the Pi's DSI hardware driver that the panel is ready. */
@@ -92,8 +351,7 @@ static int ek79007_probe(struct mipi_dsi_device *dsi)
 		return dev_err_probe(dev, ret, "cannot attach to DSI host\n");
 	}
 
-	dev_info(dev, "probed: 1024x600, %u lanes (skeleton, screen stays black)\n",
-		 dsi->lanes);
+	dev_info(dev, "probed: 1024x600, %u lanes\n", dsi->lanes);
 	return 0;
 }
 

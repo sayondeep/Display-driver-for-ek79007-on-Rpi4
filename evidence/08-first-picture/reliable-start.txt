@@ -1,0 +1,20 @@
+Step 8: does the panel accept the start every time?   2026-12-28, Pi 4, kernel 6.8.0-1068-raspi
+Check: stop the video, clear the filler bits, ask the panel for errors. "accepted" = no error.
+
+Starts made while no video was running (caused on purpose), before the fix:
+  5 of 27 accepted
+Same, after ek79007_pause_video() was changed to run ordinary video for 20 ms first:
+  21 of 21 accepted (one of them the start made at boot)
+
+Final driver:
+  start made at boot, real reboots         5 of 5 accepted
+  display switched off and on (fb0/blank)  40 of 40 accepted, no command timed out
+One more reboot with the same start code, in a test version of the driver: accepted.
+
+Four programs copying memory at full speed for 1.2 s, then the check: 8 of 8 still accepted,
+0 display underruns. The same without load: 8 of 8.
+
+Ordinary video allowed for 3 ms in the middle of a run, then filler again:
+  12 of 12 rejected. The panel does not recover by itself.
+Lane-idle status bit, read 60 us after clearing it, ordinary video: set 297 times of 2000,
+so it shows the present state only and does not remember.

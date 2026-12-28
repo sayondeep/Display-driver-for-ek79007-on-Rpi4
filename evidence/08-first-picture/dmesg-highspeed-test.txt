@@ -1,0 +1,107 @@
+[   16.616656] panel_ek79007: loading out-of-tree module taints kernel.
+[   16.617445] panel-ek79007 fe700000.dsi.0: probed: 1024x600, 2 lanes
+[   16.666946] vc4-drm gpu: bound fe700000.dsi (ops vc4_dsi_ops [vc4])
+[   16.797280] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   16.797469] panel-ek79007 fe700000.dsi.0: readback before: reg b2 ret 0 val 00
+[   16.797560] panel-ek79007 fe700000.dsi.0: readback before: reg b1 ret 0 val 01
+[   16.797644] panel-ek79007 fe700000.dsi.0: readback before: reg 80 ret 0 val 88
+[   16.797699] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   16.797849] panel-ek79007 fe700000.dsi.0: readback before: reg 0a ret 0 val 00
+[   16.924293] panel-ek79007 fe700000.dsi.0: readback after: reg b2 ret 0 val 10
+[   16.924376] panel-ek79007 fe700000.dsi.0: readback after: reg b1 ret 0 val 08
+[   16.924449] panel-ek79007 fe700000.dsi.0: readback after: reg 80 ret 0 val 8b
+[   16.924520] panel-ek79007 fe700000.dsi.0: readback after: reg 0a ret 0 val 00
+[   16.928280] panel-ek79007 fe700000.dsi.0: HS before video clkmode 0: wrote 55 (0) read 55 (0) OK
+[   16.933282] panel-ek79007 fe700000.dsi.0: HS before video clkmode 0: wrote a3 (0) read a3 (0) OK
+[   16.938229] panel-ek79007 fe700000.dsi.0: HS before video clkmode 0: wrote 3c (0) read 3c (0) OK
+[   16.942229] panel-ek79007 fe700000.dsi.0: HS before video clkmode 0: wrote 78 (0) read 78 (0) OK
+[   16.942237] panel-ek79007 fe700000.dsi.0: panel on, test pictures
+[   17.152279] panel-ek79007 fe700000.dsi.0: HS during video clkmode 0: wrote 55 (0) read 00 (0) LOST
+[   17.156294] panel-ek79007 fe700000.dsi.0: HS during video clkmode 0: wrote a3 (0) read 00 (0) LOST
+[   17.160268] panel-ek79007 fe700000.dsi.0: HS during video clkmode 0: wrote 3c (0) read 00 (0) LOST
+[   17.164259] panel-ek79007 fe700000.dsi.0: HS during video clkmode 0: wrote 78 (0) read 00 (0) LOST
+[   17.164333] panel-ek79007 fe700000.dsi.0: readback during video: reg b2 ret 0 val 00
+[   17.164412] panel-ek79007 fe700000.dsi.0: readback during video: reg b1 ret 0 val 00
+[   17.164490] panel-ek79007 fe700000.dsi.0: readback during video: reg 80 ret 0 val 00
+[   18.212248] vc4_dsi fe700000.dsi: transfer interrupt wait timeout
+[   18.212272] vc4_dsi fe700000.dsi: instat: 0x00000000
+[   18.212287] [drm:vc4_dsi_host_transfer [vc4]] *ERROR* DSI transfer failed, resetting: -110
+[   18.212436] panel-ek79007 fe700000.dsi.0: readback during video: reg 0a ret -110 val ee
+[  107.208007] panel-ek79007 fe700000.dsi.0: panel off
+[  107.238974] panel-ek79007 fe700000.dsi.0: clock run=1 PHYC 00550011 STAT 05020843
+[  107.350032] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  107.350194] panel-ek79007 fe700000.dsi.0: readback before: reg b2 ret 0 val 00
+[  107.350255] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  107.350387] panel-ek79007 fe700000.dsi.0: readback before: reg b1 ret 0 val 01
+[  107.350445] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  107.350577] panel-ek79007 fe700000.dsi.0: readback before: reg 80 ret 0 val 88
+[  107.350633] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  107.350759] panel-ek79007 fe700000.dsi.0: readback before: reg 0a ret 0 val 00
+[  107.477059] panel-ek79007 fe700000.dsi.0: readback after: reg b2 ret 0 val 10
+[  107.477143] panel-ek79007 fe700000.dsi.0: readback after: reg b1 ret 0 val 08
+[  107.477216] panel-ek79007 fe700000.dsi.0: readback after: reg 80 ret 0 val 8b
+[  107.477289] panel-ek79007 fe700000.dsi.0: readback after: reg 0a ret 0 val 00
+[  107.481083] panel-ek79007 fe700000.dsi.0: HS before video clkmode 1: wrote 55 (0) read 55 (0) OK
+[  107.485023] panel-ek79007 fe700000.dsi.0: HS before video clkmode 1: wrote a3 (0) read a3 (0) OK
+[  107.490011] panel-ek79007 fe700000.dsi.0: HS before video clkmode 1: wrote 3c (0) read 3c (0) OK
+[  107.494006] panel-ek79007 fe700000.dsi.0: HS before video clkmode 1: wrote 78 (0) read 78 (0) OK
+[  107.494017] panel-ek79007 fe700000.dsi.0: panel on, test pictures
+[  107.705051] panel-ek79007 fe700000.dsi.0: HS during video clkmode 1: wrote 55 (0) read 00 (0) LOST
+[  107.709065] panel-ek79007 fe700000.dsi.0: HS during video clkmode 1: wrote a3 (0) read 00 (0) LOST
+[  107.714042] panel-ek79007 fe700000.dsi.0: HS during video clkmode 1: wrote 3c (0) read 00 (0) LOST
+[  107.719022] panel-ek79007 fe700000.dsi.0: HS during video clkmode 1: wrote 78 (0) read 00 (0) LOST
+[  107.719098] panel-ek79007 fe700000.dsi.0: readback during video: reg b2 ret 0 val 00
+[  107.719152] panel-ek79007 fe700000.dsi.0: readback during video: reg b1 ret 0 val 00
+[  107.719205] panel-ek79007 fe700000.dsi.0: readback during video: reg 80 ret 0 val 00
+[  107.719258] panel-ek79007 fe700000.dsi.0: readback during video: reg 0a ret 0 val 00
+[  108.875015] panel-ek79007 fe700000.dsi.0: panel off
+[  109.015048] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  109.015214] panel-ek79007 fe700000.dsi.0: readback before: reg b2 ret 0 val 00
+[  109.015275] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  109.015403] panel-ek79007 fe700000.dsi.0: readback before: reg b1 ret 0 val 01
+[  109.015487] panel-ek79007 fe700000.dsi.0: readback before: reg 80 ret 0 val 88
+[  109.015542] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  109.015666] panel-ek79007 fe700000.dsi.0: readback before: reg 0a ret 0 val 00
+[  109.141070] panel-ek79007 fe700000.dsi.0: readback after: reg b2 ret 0 val 10
+[  109.141152] panel-ek79007 fe700000.dsi.0: readback after: reg b1 ret 0 val 08
+[  109.141227] panel-ek79007 fe700000.dsi.0: readback after: reg 80 ret 0 val 8b
+[  109.141301] panel-ek79007 fe700000.dsi.0: readback after: reg 0a ret 0 val 00
+[  109.145001] panel-ek79007 fe700000.dsi.0: clock run=1 PHYC 00550011 STAT 05020843
+[  109.149064] panel-ek79007 fe700000.dsi.0: HS before video clkmode 2: wrote 55 (0) read 55 (0) OK
+[  109.153049] panel-ek79007 fe700000.dsi.0: HS before video clkmode 2: wrote a3 (0) read a3 (0) OK
+[  109.157013] panel-ek79007 fe700000.dsi.0: HS before video clkmode 2: wrote 3c (0) read 3c (0) OK
+[  109.161003] panel-ek79007 fe700000.dsi.0: HS before video clkmode 2: wrote 78 (0) read 78 (0) OK
+[  109.161012] panel-ek79007 fe700000.dsi.0: panel on, test pictures
+[  109.369065] panel-ek79007 fe700000.dsi.0: HS during video clkmode 2: wrote 55 (0) read 00 (0) LOST
+[  109.373077] panel-ek79007 fe700000.dsi.0: HS during video clkmode 2: wrote a3 (0) read 00 (0) LOST
+[  109.377076] panel-ek79007 fe700000.dsi.0: HS during video clkmode 2: wrote 3c (0) read 00 (0) LOST
+[  109.381015] panel-ek79007 fe700000.dsi.0: HS during video clkmode 2: wrote 78 (0) read 00 (0) LOST
+[  109.381088] panel-ek79007 fe700000.dsi.0: readback during video: reg b2 ret 0 val 00
+[  109.381142] panel-ek79007 fe700000.dsi.0: readback during video: reg b1 ret 0 val 00
+[  109.381195] panel-ek79007 fe700000.dsi.0: readback during video: reg 80 ret 0 val 00
+[  109.381247] panel-ek79007 fe700000.dsi.0: readback during video: reg 0a ret 0 val 00
+[  110.537006] panel-ek79007 fe700000.dsi.0: panel off
+[  110.677057] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  110.677223] panel-ek79007 fe700000.dsi.0: readback before: reg b2 ret 0 val 00
+[  110.677285] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  110.677415] panel-ek79007 fe700000.dsi.0: readback before: reg b1 ret 0 val 01
+[  110.677472] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  110.677598] panel-ek79007 fe700000.dsi.0: readback before: reg 80 ret 0 val 88
+[  110.677682] panel-ek79007 fe700000.dsi.0: readback before: reg 0a ret 0 val 00
+[  110.805085] panel-ek79007 fe700000.dsi.0: readback after: reg b2 ret 0 val 10
+[  110.805171] panel-ek79007 fe700000.dsi.0: readback after: reg b1 ret 0 val 08
+[  110.805245] panel-ek79007 fe700000.dsi.0: readback after: reg 80 ret 0 val 8b
+[  110.805318] panel-ek79007 fe700000.dsi.0: readback after: reg 0a ret 0 val 00
+[  110.809081] panel-ek79007 fe700000.dsi.0: HS before video clkmode 0: wrote 55 (0) read 55 (0) OK
+[  110.813084] panel-ek79007 fe700000.dsi.0: HS before video clkmode 0: wrote a3 (0) read a3 (0) OK
+[  110.817024] panel-ek79007 fe700000.dsi.0: HS before video clkmode 0: wrote 3c (0) read 3c (0) OK
+[  110.821034] panel-ek79007 fe700000.dsi.0: HS before video clkmode 0: wrote 78 (0) read 78 (0) OK
+[  110.821046] panel-ek79007 fe700000.dsi.0: panel on, test pictures
+[  111.033061] panel-ek79007 fe700000.dsi.0: HS during video clkmode 0: wrote 55 (0) read 00 (0) LOST
+[  111.038074] panel-ek79007 fe700000.dsi.0: HS during video clkmode 0: wrote a3 (0) read 00 (0) LOST
+[  111.043085] panel-ek79007 fe700000.dsi.0: HS during video clkmode 0: wrote 3c (0) read 00 (0) LOST
+[  111.047057] panel-ek79007 fe700000.dsi.0: HS during video clkmode 0: wrote 78 (0) read 00 (0) LOST
+[  111.047131] panel-ek79007 fe700000.dsi.0: readback during video: reg b2 ret 0 val 00
+[  111.047183] panel-ek79007 fe700000.dsi.0: readback during video: reg b1 ret 0 val 00
+[  111.047235] panel-ek79007 fe700000.dsi.0: readback during video: reg 80 ret 0 val 00
+[  111.047288] panel-ek79007 fe700000.dsi.0: readback during video: reg 0a ret 0 val 00

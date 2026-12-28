@@ -1,0 +1,29 @@
+[   19.684442] panel_ek79007: loading out-of-tree module taints kernel.
+[   19.719154] vc4-drm gpu: bound fe700000.dsi (ops vc4_dsi_ops [vc4])
+[   19.858455] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   19.858625] panel-ek79007 fe700000.dsi.0: readback before: reg b2 ret 0 val 00
+[   19.858688] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   19.858818] panel-ek79007 fe700000.dsi.0: readback before: reg b1 ret 0 val 01
+[   19.858875] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   19.859000] panel-ek79007 fe700000.dsi.0: readback before: reg 80 ret 0 val 88
+[   19.859055] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   19.859180] panel-ek79007 fe700000.dsi.0: readback before: reg 0a ret 0 val 00
+[   19.986472] panel-ek79007 fe700000.dsi.0: readback after: reg b2 ret 0 val 10
+[   19.986552] panel-ek79007 fe700000.dsi.0: readback after: reg b1 ret 0 val 08
+[   19.986625] panel-ek79007 fe700000.dsi.0: readback after: reg 80 ret 0 val 8b
+[   19.986697] panel-ek79007 fe700000.dsi.0: readback after: reg 0a ret 0 val 00
+[   19.986712] panel-ek79007 fe700000.dsi.0: panel on, test pictures
+[   20.060418] panel-ek79007 fe700000.dsi.0: probed: 1024x600, 2 lanes
+[  105.383428] panel-ek79007 fe700000.dsi.0: panel off
+[  106.534490] panel-ek79007 fe700000.dsi.0: readback before: reg b2 ret 0 val 00
+[  106.534565] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  106.534718] panel-ek79007 fe700000.dsi.0: readback before: reg b1 ret 0 val 01
+[  106.534776] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  106.534908] panel-ek79007 fe700000.dsi.0: readback before: reg 80 ret 0 val 88
+[  106.534967] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[  106.535094] panel-ek79007 fe700000.dsi.0: readback before: reg 0a ret 0 val 00
+[  106.658457] panel-ek79007 fe700000.dsi.0: readback after: reg b2 ret 0 val 10
+[  106.658534] panel-ek79007 fe700000.dsi.0: readback after: reg b1 ret 0 val 08
+[  106.658613] panel-ek79007 fe700000.dsi.0: readback after: reg 80 ret 0 val 8b
+[  106.658680] panel-ek79007 fe700000.dsi.0: readback after: reg 0a ret 0 val 00
+[  106.658693] panel-ek79007 fe700000.dsi.0: panel on, test pictures

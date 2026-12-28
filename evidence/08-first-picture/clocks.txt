@@ -1,0 +1,7 @@
+    plld                             5       5        0        3000000091  0          0     50000      Y      deviceless                      no_connection_id         
+       plld_dsi1                     3       3        0        600000019   0          0     50000      Y         fe700000.dsi                    phy                      
+          dsi1_ddr                   0       0        0        300000009   0          0     50000      Y            deviceless                      no_connection_id         
+          dsi1_ddr2                  0       0        0        150000004   0          0     50000      Y            deviceless                      no_connection_id         
+          dsi1_byte                  1       1        0        75000002    0          0     50000      Y            deviceless                      no_connection_id         
+             dsi1p                   1       1        0        75000002    0          0     50000      Y               fe700000.dsi                    pixel                    
+          dsi1e                      1       1        0        100000003   0          0     50000      Y            fe700000.dsi                    escape                   

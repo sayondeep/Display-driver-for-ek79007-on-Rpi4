@@ -1,0 +1,45 @@
+I (4095) main_task: Calling app_main()
+I (4105) ek79007: version: 2.0.2
+I (4135) check: 1 RGB565 900Mbps burst, VERTICAL bars
+E lcd.dsi: can't fetch data from external memory fast enough, underrun happens
+I (4755) check:     read during video: 01 (ok), error report bits 00000000
+I (4805) check:     read during video: 01 (ok), error report bits 00000000
+I (4855) check:     read during video: 01 (ok), error report bits 00000000
+I (10755) ek79007: version: 2.0.2
+I (10785) check: 2 RGB888 900Mbps burst, HORIZONTAL bars
+E lcd.dsi: can't fetch data from external memory fast enough, underrun happens
+I (11405) check:     read during video: 01 (ok), error report bits 00000000
+I (11455) check:     read during video: 01 (ok), error report bits 00000000
+I (11505) check:     read during video: 01 (ok), error report bits 00000000
+I (17405) ek79007: version: 2.0.2
+I (17435) check: 3 RGB888 750Mbps burst, VERTICAL bars
+E lcd.dsi: can't fetch data from external memory fast enough, underrun happens
+I (18055) check:     read during video: 01 (ok), error report bits 00001800
+I (18105) check:     read during video: 01 (ok), error report bits 00000000
+I (18155) check:     read during video: 01 (ok), error report bits 00000000
+I (24055) ek79007: version: 2.0.2
+I (24085) check: 4 RGB888 600Mbps burst, HORIZONTAL bars
+E lcd.dsi: can't fetch data from external memory fast enough, underrun happens
+I (24705) check:     read during video: 01 (ok), error report bits 00001800
+I (24755) check:     read during video: 01 (ok), error report bits 00000000
+I (24805) check:     read during video: 01 (ok), error report bits 00000000
+I (30705) ek79007: version: 2.0.2
+I (30735) check: 5 RGB888 600Mbps non-burst no-EoT, VERTICAL bars
+E lcd.dsi: can't fetch data from external memory fast enough, underrun happens
+I (31355) check:     read during video: 01 (ok), error report bits 00001800
+I (31405) check:     read during video: 01 (ok), error report bits 00000000
+I (31455) check:     read during video: 01 (ok), error report bits 00000000
+I (37355) ek79007: version: 2.0.2
+I (37385) check: 6 RGB565 600Mbps non-burst no-EoT, HORIZONTAL bars
+E lcd.dsi: can't fetch data from external memory fast enough, underrun happens
+I (38005) check:     read during video: 01 (ok), error report bits 00001800
+I (38055) check:     read during video: 01 (ok), error report bits 00000000
+I (38105) check:     read during video: 01 (ok), error report bits 00000000
+I (44005) check: ---- all six done, 5 s pause ----
+I (49005) ek79007: version: 2.0.2
+I (49035) check: 1 RGB565 900Mbps burst, VERTICAL bars
+E lcd.dsi: can't fetch data from external memory fast enough, underrun happens
+I (49655) check:     read during video: 01 (ok), error report bits 00000000
+I (49705) check:     read during video: 01 (ok), error report bits 00000000
+I (49755) check:     read during video: 01 (ok), error report bits 00000000
+

@@ -4,7 +4,7 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Steps 1 to 7 have been run on the real board and passed. Everything from step 8 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 to 8 have been run on the real board and passed. Everything from step 9 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
@@ -16,7 +16,7 @@ Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` w
 | 5 | Talk to the touch chip by hand | Done 2026-12-28, [evidence](../evidence/05-touch-chip-by-hand/) |
 | 6 | Touch input | Done 2026-12-28, [evidence](../evidence/06-touch-input/) |
 | 7 | Panel driver skeleton | Done 2026-12-28, [evidence](../evidence/07-panel-skeleton/) |
-| 8 | First picture | Not started |
+| 8 | First picture | Done 2026-12-28 (no photo), [evidence](../evidence/08-first-picture/) |
 | 9 | Backlight control | Not started |
 | 10 | Touch and picture together | Not started |
 | 11 | Survives reboots and updates | Not started |
@@ -504,23 +504,27 @@ This step adds the parts of the driver that touch the hardware.
 |---|---|---|
 | Reset sequence | Reset low, then high, with the delays in the datasheet power-on sequence | Datasheet section 10.1 |
 | Select 2-lane mode | Write `0x10` to register `B2h` | Datasheet, register RB2h |
-| Other start-up commands | Gamma registers `80h` to `86h`, sleep-out, 120 ms wait, display-on | Espressif's ESP-IDF driver |
-| Final video timing | Porch values chosen on the bench, within the datasheet's 2-lane limits | Datasheet page 37 |
+| Other start-up commands | Gamma registers `80h` to `86h`, sleep-out, 120 ms wait | Espressif's ESP-IDF driver |
+| Reset pin | `reset-gpios` in the overlay, GPIO17, active low | Adapter schematic; step 4 wiring |
+| Video timing | Unchanged from step 7 | Datasheet page 37 |
+| Filled gaps and a controlled start of the video | Bits 7, 8 and 9 of the Pi's `DISP0_CTRL` register, set from `ek79007_enable()` | Found by testing; [learning log](learning-log.md) entries 22, 25 and 26 |
 
-Keep an HDMI monitor or the SSH session available; the display may stay black on the first attempts.
+Wire J6 pins 1 (5V), 2 (GND) and 6 (RESET_LCD, to GPIO17, header pin 11), as in step 4. Work over SSH, so that a black screen does not stop you.
 
-1. Sync the repository to the Pi, then rebuild, reinstall and reboot:
+1. Sync the repository to the Pi, then rebuild and reinstall both the driver and the overlay. The `dtoverlay` line is already in `config.txt`; do not add it again:
 
    ```
    cd ~/Rpi3-P4-Display/04-panel
    make
    sudo make install
+   dtc -@ -I dts -O dtb -o p4-display-panel.dtbo p4-display-panel-overlay.dts
+   sudo cp p4-display-panel.dtbo /boot/firmware/overlays/
    sudo reboot
    ```
 
-2. The boot text should appear on the display. Take a photo.
+2. A text login prompt should appear on the display. Take a photo if you like.
 
-3. Save the log and the link speed the Pi chose:
+3. Save the log and the link speed the Pi chose. The log must contain `video on, gaps filled` and no `failed` or `does not answer`:
 
    ```
    E=~/Rpi3-P4-Display/evidence/08-first-picture; mkdir -p $E
@@ -528,24 +532,27 @@ Keep an HDMI monitor or the SSH session available; the display may stay black on
    sudo grep -E "plld |dsi1" /sys/kernel/debug/clk/clk_summary | tee $E/clocks.txt
    ```
 
-4. Show a test pattern. Use the DSI connector's id from the first command:
+4. Show a test pattern. Use the DSI connector's id from the first command (it was 46 on our Pi):
 
    ```
    sudo modetest -M vc4 -c | tee $E/modetest-connectors.txt
    sudo modetest -M vc4 -s <connector-id>:1024x600
    ```
 
-   Take a photo of the colour bars, then press Enter to end the test.
+   Press Enter to end the test.
 
-**Done when:** the boot text is readable and the colour bars are stable, with no rolling, tearing or flicker.
+5. Reboot once more and check that the picture comes back by itself. The start of the video is the part that can go wrong.
 
-**Evidence:** `dmesg.txt`, `clocks.txt`, `modetest-connectors.txt`, a photo of the boot text, a photo of the colour bars, and the final timing values in the folder's `README.md`.
+**Done when:** the colour bars are stable, with no rolling, tearing or flicker, and a picture is there again after a reboot.
+
+**Evidence:** `dmesg.txt`, `clocks.txt`, `modetest-connectors.txt`, a note or photo of what was seen, and the final timing values in the folder's `README.md`.
 
 Common failure causes, in the order worth checking:
 
 | Symptom | Likely cause |
 |---|---|
-| Screen black | Panel still in reset, or the 2-lane command did not arrive |
+| Screen black, `start-up commands failed` in the log | Panel still in reset or without power: check J6 pins 1, 2 and 6 |
+| Screen black, no error in the log | The panel rejected the start of the video. Switch the display off and on: `echo 1 \| sudo tee /sys/class/graphics/fb0/blank`, then the same with `0` |
 | Picture rolls, tears or flickers | Video timing outside the panel's limits |
 | Wrong colours | Pixel format mismatch |
 

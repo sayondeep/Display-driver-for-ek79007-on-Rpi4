@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * Step 7 of docs/development-steps.md.
+ * Steps 7 and 8 of docs/development-steps.md.
  *
  * Switches on the Pi's DSI output and describes the panel connected to it.
  * The driver is panel-ek79007.c in this folder.
@@ -38,6 +38,12 @@
 
 				/* DSI channel 0, the usual one for a single panel. */
 				reg = <0>;
+
+				/*
+				 * RESET_LCD is on GPIO17, header pin 11.
+				 * 1 = active low: the panel is in reset at 0 V.
+				 */
+				reset-gpios = <&gpio 17 1>;
 
 				/* The panel's end of the video link. */
 				port {

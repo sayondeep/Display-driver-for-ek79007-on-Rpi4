@@ -31,6 +31,8 @@ To add an entry, copy this template:
 | DSI host driver | The driver for the Pi's DSI transmitter (`vc4_dsi`). It already exists; the panel driver plugs into it |
 | DRM / KMS | The kernel's display framework. The panel driver and DSI host driver are both parts of it |
 | Device tree | A data file that tells the kernel which hardware is present and how it is wired |
+| Burst | One stretch of high-speed data on a lane, from waking it to letting it rest again |
+| Filler (blanking) packet | A packet with no picture in it, sent only to keep the lanes busy during a gap |
 | Overlay | A device tree fragment added at boot through `config.txt`, used to describe add-on hardware |
 | Out-of-tree module | A kernel module built outside the kernel source tree, against the installed kernel headers |
 | Probe | The function the kernel calls when it matches a driver to a device |
@@ -58,7 +60,7 @@ To add an entry, copy this template:
 **What we learned:**
 
 - The EK79007 powers up in 4-lane mode. 2-lane mode is selected by setting the `En_2lane` bit: write `0x10` to register `B2h`.
-- Espressif's ESP-IDF driver sends that write, then gamma registers `80h` to `86h`, then sleep-out, a 120 ms wait and display-on.
+- Espressif's ESP-IDF driver sends that write, then gamma registers `80h` to `86h`, then sleep-out and a 120 ms wait. *(Corrected in step 8: this first said it also sends display-on. It does not, and the chip's register list has no such command.)*
 - The Pi's `vc4-kms-dsi-generic` overlay sets video timing only and sends no commands.
 - Mainline Linux has a driver for another EK79007-based panel (`panel-lxd-m9189a.c`). It is fixed at 4 lanes.
 
@@ -580,7 +582,158 @@ The kernel's rules on tools and AI:
 
 **How we know:** Measured: [evidence/07-panel-skeleton/](../evidence/07-panel-skeleton/). From source: `vc4` waiting for the panel, in `vc4_dsi.c` and `vc4_drv.c`; we have not tested it by removing the driver.
 
-**What it changes:** The overlay, the link between the two drivers, the mode and the link speed are known to be good. The Pi is already sending a picture. If step 8 gives a black screen, the fault is in the reset wire or the start-up commands.
+**What it changes:** The overlay, the link between the two drivers, the mode and the link speed are known to be good. The Pi is already sending a picture. If step 8 gives a black screen, the fault is in the reset wire or the start-up commands. *(Corrected in step 8: it was neither. The panel rejected the way the Pi wakes the data lanes; see entry 22.)*
+
+---
+
+## Entry 22: The first picture, and why the screen was black (2026-12-28)
+
+**What we learned:** The reset wire, the start-up commands, the video timing and the link speed were all right. The panel was rejecting the *way the Pi wakes the data lanes*.
+
+- Between two lines of a picture there is a short gap. The Pi lets the data lanes rest there, then wakes them for the next packet.
+- This panel rejects every wake-up in which the Pi's video hardware sends a sync or picture packet first. It reports an error and stays black.
+- It accepts a wake-up that begins with a filler packet, also called a blanking packet.
+
+The fix has two halves, and it needs both:
+
+| Half | Why |
+|---|---|
+| Fill every gap with filler packets | The lanes never rest, so there are no more bad wake-ups |
+| Start the video from inside a gap | The single wake-up that is left then begins with filler |
+
+With only the first half the screen was still black, because the one remaining wake-up was a bad one and it spoiled everything after it.
+
+How the driver does it, in `ek79007_enable()` in [04-panel/panel-ek79007.c](../04-panel/panel-ek79007.c):
+
+1. Let ordinary video run for one frame, wait for the moment data lane 0 goes to rest, and stop the video there.
+2. Read one panel register. This makes the panel hand over, and forget, its earlier errors.
+3. Set bits 7, 8 and 9 of the Pi's `DISP0_CTRL` register (filler before the picture, after it, and in the empty lines), and start the video again.
+
+When the display is switched off, `ek79007_disable()` first stops the video and clears those bits. With every gap filled there would be no room to send the sleep command.
+
+**How we know:** Measured: [first-picture-clean-start.txt](../evidence/08-first-picture/first-picture-clean-start.txt). Without filler every start gave an error, down to a single 2 µs burst. With the fix, four runs of 400 ms (24 frames each) gave none. Seen by eye: colour bars with the red marker box at the top left, where the test picture draws it. Not known: *why* the panel rejects these wake-ups; [entry 25](#entry-25-searching-for-the-cause-of-the-rejected-wake-ups-2026-12-28) has what we ruled out. The ESP32-P4 also rests its lanes between lines, and the panel accepts that. The best clue is that the Pi's video wake-ups last about 20 byte-times longer than the same packet sent as a command.
+
+**What it changes:** A panel driver should not write to the DSI host's registers, but the Pi's DSI driver (`vc4_dsi.c`) offers no option for this. It is a workaround, and only runs on the Pi 4's DSI port. A clean version would be a change to `vc4_dsi.c`, which matters for step 13.
+
+---
+
+## Entry 23: How the fault was found, and the wrong turns (2026-12-28)
+
+**What we learned:** What finally worked was having two things that differ in only one way, and a test with a yes or no answer.
+
+1. **A known good reference.** The same panel, cable and wires on the ESP32-P4 showed steady bars. That cleared the display, the ribbon and the wiring, and moved the search to the Pi's signal.
+2. **The same state on both.** All 20 readable panel registers were identical on the Pi and the P4. That cleared the start-up commands.
+3. **The same packet, sent two ways.** A sync packet sent as a command was accepted 10 times out of 10. The same packet from the video hardware was rejected 12 times out of 12.
+4. **One change at a time.** With a test that took milliseconds, every control bit could be flipped in turn. Exactly one, bit 8, made the first burst clean. Bits 7 and 9 were needed as well to keep a whole frame clean.
+
+Ideas that were wrong, and what each one taught:
+
+| Wrong idea | What was really happening |
+|---|---|
+| The panel's error report shows whether a picture is visible | It is only a guide. The P4 showed a good picture after reporting an error at its first start |
+| The panel can be asked for errors while video is running | The read itself kills the picture. It made good settings on the P4 look bad |
+| A cursor was seen on the Pi's display, so the picture sometimes works | It was only the screen blinking as it restarted |
+| `HSDT_EOT_DISABLE` switches the end-of-burst marker off | The name is backwards. When the bit is set, the Pi sends the marker. We measured the extra packet |
+| The picture we drew was on the screen | The text console was drawing over it. It has to be told to stop first |
+| Pausing the video to change a setting does no harm | Paused in the wrong place, the picture source and the DSI hardware come back out of step |
+| It is the power supply | No under-voltage was recorded, and feeding the display by USB-C as well made no difference |
+| It is the timing, the link speed or the clock wire | All were measured and correct: 600 Mbps, 60.02 Hz, and the clock runs as set |
+
+**How we know:** Measured: [evidence/08-first-picture/](../evidence/08-first-picture/).
+
+**What it changes:** For the next fault, look for a known good reference and a fast yes or no test *before* trying settings one by one. Check that a test does not disturb what it measures.
+
+---
+
+## Entry 24: Smaller facts from step 8 (2026-12-28)
+
+**What we learned:**
+
+**Wiring.** The adapter's J6 header has 8 pins, but a picture needs only three wires as well as the ribbon:
+
+| J6 pin | Name | Use |
+|---|---|---|
+| 1 | 5V | Power, needed (USB-C on the adapter can supply it instead) |
+| 2 | GND | Needed |
+| 3 | UPDN | Turns the picture upside down, not needed |
+| 4 | SHLR | Mirrors the picture, not needed |
+| 5 | LED_CTRL | Backlight dimming, on by default; step 9 |
+| 6 | RESET_LCD | Needed; 0 V holds the panel in reset |
+| 7 | INT_TP | Touch interrupt, optional |
+| 8 | RESET_TP | Touch chip reset, optional |
+
+- USB-C and the 5V wire may be connected together. Each has its own diode on the adapter, so neither pushes current into the other.
+
+**When a reboot is needed.** Changing the driver's code needs one, because `vc4` holds on to the panel driver while it is in use. Module parameters and hardware registers can be changed live, which is much faster for testing. Some register values lock up the display hardware, and then only unplugging the power helps.
+
+**The Pi's DSI link.** The Pi 4 makes its link clock by dividing 3 GHz by a whole number, so only some speeds exist: 600, 750 and 1000 Mbps, for example. The pixel clock is tied to it: link speed × 2 lanes ÷ bits per pixel.
+
+**The panel's self-test.** The datasheet describes a `BIST` bit in register `B1h` that should show built-in test pictures. In our tests it showed nothing, so a black screen with the driver's `bist` option set does not prove that the panel is faulty.
+
+**Wi-Fi.** The Pi could not see the 5 GHz network because the router uses channel 149, and the Pi's Wi-Fi firmware stops at channel 140 for the country set. The Mac has no such limit. Use the 2.4 GHz network, or set the router to channels 36 to 48.
+
+**Others with this panel.** A web search found no published setup of this display chip on a Raspberry Pi. The author of [esp-webrtc-solution issue 189](https://github.com/espressif/esp-webrtc-solution/issues/189) says a 10.1-inch display works on their Pi 4, but does not name a Pi driver, and we could not check which chip it uses.
+
+**How we know:** From source: the adapter board schematic, `vc4_dsi.c`. Measured: the link clock, the Wi-Fi channel lists and the self-test.
+
+**What it changes:** Nothing more needs wiring for step 8. Step 9 needs one extra wire, LED_CTRL.
+
+---
+
+## Entry 25: Searching for the cause of the rejected wake-ups (2026-12-28)
+
+**What we learned:** The fix in entry 22 is a workaround, so we looked for the real cause. We narrowed it down but did not find it, and found no setting of the Pi that makes its ordinary video wake-ups work.
+
+What the panel's complaint means:
+
+- The error report is always `0x1800`. In the DSI standard, that is "packet type not recognised" plus "channel number not valid".
+- Sending the panel a packet with a made-up type gives the same `0x1800` every time. A real sync packet sent as a command never does.
+- So the panel does wake up. It then reads something in the burst as a packet with a nonsense header.
+
+What we ruled out:
+
+| Idea | Test | Result |
+|---|---|---|
+| A wrong lane timing | 600 combinations of clock and data timings | None works for 3 ms or longer |
+| Another control bit of the Pi's DSI block | About 250 single settings and pairs | None works |
+| A lead-in or tail that is too long | The same packet as a command, with both stretched | Accepted, as long as the end marker is on |
+| A low-power message or a change of direction inside the burst | Changed only those timings | The burst length stays the same |
+| Two bursts with a very short rest between them | Stretched the rest | The sync burst is one piece |
+| The end marker is missing from video bursts | Measured burst lengths with the marker on and off | The length changes by about the size of a marker in most cases, so it seems to be sent |
+
+A video burst with one sync packet is awake for about 2000 ns; the same packet as a command takes 640 ns (both with the clock always on). The bytes in the extra time are the likely culprit. To see them needs an oscilloscope or a logic analyser.
+
+The ESP32-P4 also gets `0x1800` at its first start with many settings, but not again after that, and its picture is good.
+
+**How we know:** Measured: [root-cause-search.txt](../evidence/08-first-picture/root-cause-search.txt).
+
+**What it changes:** The workaround stays. It is a reasonable one: it uses documented bits of the Pi's DSI hardware, and filling the gaps is a normal way to send DSI video. The part that is not clean is *where* it lives, in our panel driver instead of `vc4_dsi.c`.
+
+---
+
+## Entry 26: A workaround with one chance must not miss it (2026-12-28)
+
+**What we learned:** With every gap filled there is only one wake-up, at the start. If that one goes wrong, the screen stays black. After one normal reboot the screen was black although the driver reported no error.
+
+- To start inside a gap, the driver first waits for a line to end. If no lines are being sent yet, it gave up waiting and started at a random moment.
+- We could cause this on purpose, by switching the video off just before a restart: the panel rejected 22 of 27 starts.
+- The driver now lets ordinary video run for one frame before it looks for a gap. The same test then gave 21 good starts out of 21. The final driver also passed 5 reboots out of 5, and 40 off and on cycles out of 40.
+- The driver now also clears the filler bits before it stops the video. If they are left on, the Pi can go on sending filler, and the sleep command times out.
+
+An idea we tried and took out again: a check twice a second that restarts the video if it was interrupted. The Pi's "lane at rest" bit only shows this moment and does not remember a short rest, so the check missed every 3 ms interruption. It also had nothing to do: with four programs copying memory at full speed, the panel followed the video in 8 runs out of 8.
+
+One warning about numbers: an earlier count said only 7 starts in 10 were good. The test was wrong, not the driver; it had the same filler problem as above. The corrected test gave 58 good starts out of 60.
+
+**How we know:** Measured: [reliable-start.txt](../evidence/08-first-picture/reliable-start.txt). That this was the cause of the one black boot is very likely but not proven, because we did not check that boot before restarting. After the fix, steady bars were seen by eye after a normal reboot.
+
+**Does the workaround cost performance?** No. Filler goes into gaps that would otherwise be idle, and the display hardware sends it without the processor or extra memory reads. What it does cost:
+
+- Switching the display on takes about 20 ms longer.
+- The data lanes never rest, so they use a little more power (not measured).
+- No commands can be sent to the panel while a picture is showing. The backlight and touch have their own wires, so steps 9 and 10 are not affected.
+- If the video is ever interrupted, the screen stays black until the display is switched off and on.
+
+**What it changes:** When code waits for something and gives up after a while, decide what happens then. Ours went on silently.
 
 ---
 
@@ -589,7 +742,7 @@ The kernel's rules on tools and AI:
 | Question | How it will be answered |
 |---|---|
 | Does the touch orientation match the picture? | Compare them once there is a picture, steps 8 and 10 |
-| Which exact porch values give a stable picture at 600 Mbps? | Bring-up in step 8 |
+| Why does the panel reject the Pi's wake-ups when a sync or picture packet comes first? | No register setting helps (entry 25). Needs an oscilloscope or logic analyser on the link |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
 | Do custom `.dtbo` files survive an Ubuntu kernel update? | Check after the first update, step 11 |
 | Does the Pi 3B+ clock source run at 2 GHz? | Read `clk_summary` on a 3B+, step 12 |

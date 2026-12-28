@@ -1,0 +1,15 @@
+[    0.062404] /soc/cprman@7e101000: Fixed dependency cycle(s) with /soc/dsi@7e700000
+[    0.064163] /soc/dsi@7e700000: Fixed dependency cycle(s) with /soc/dsi@7e700000/panel@0
+[    0.064236] /soc/dsi@7e700000: Fixed dependency cycle(s) with /soc/cprman@7e101000
+[    0.064304] /soc/dsi@7e700000/panel@0: Fixed dependency cycle(s) with /soc/dsi@7e700000
+[    0.065721] /soc/cprman@7e101000: Fixed dependency cycle(s) with /soc/dsi@7e700000
+[    0.072802] /soc/cprman@7e101000: Fixed dependency cycle(s) with /soc/dsi@7e700000
+[    0.072913] /soc/dsi@7e700000: Fixed dependency cycle(s) with /soc/dsi@7e700000/panel@0
+[    0.072980] /soc/dsi@7e700000: Fixed dependency cycle(s) with /soc/cprman@7e101000
+[    0.073087] /soc/dsi@7e700000/panel@0: Fixed dependency cycle(s) with /soc/dsi@7e700000
+[   10.900123] /soc/dsi@7e700000: Fixed dependency cycle(s) with /soc/dsi@7e700000/panel@0
+[   10.914907] /soc/dsi@7e700000/panel@0: Fixed dependency cycle(s) with /soc/dsi@7e700000
+[   10.960026] panel_ek79007: loading out-of-tree module taints kernel.
+[   11.084319] vc4-drm gpu: bound fe700000.dsi (ops vc4_dsi_ops [vc4])
+[   11.348184] panel-ek79007 fe700000.dsi.0: panel on
+[   11.389201] panel-ek79007 fe700000.dsi.0: probed: 1024x600, 2 lanes

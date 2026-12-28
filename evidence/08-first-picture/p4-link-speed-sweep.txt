@@ -1,0 +1,71 @@
+I (4115) main_task: Calling app_main()
+I (4155) check: RGB565 550, vertical bars
+I (4775) check:     read during video: 01 (ok), error report bits 00001800
+I (4825) check:     read during video: 01 (ok), error report bits 00000000
+I (4875) check:     read during video: 01 (ok), error report bits 00000000
+I (5605) check: RGB565 600, vertical bars
+I (6225) check:     read during video: 01 (ok), error report bits 00001800
+I (6275) check:     read during video: 01 (ok), error report bits 00000000
+I (6325) check:     read during video: 01 (ok), error report bits 00000000
+I (7055) check: RGB565 650, vertical bars
+I (7675) check:     read during video: 01 (ok), error report bits 00001800
+I (7725) check:     read during video: 01 (ok), error report bits 00000000
+I (7775) check:     read during video: 01 (ok), error report bits 00000000
+I (8505) check: RGB565 700, vertical bars
+I (9125) check:     read during video: 01 (ok), error report bits 00001800
+I (9175) check:     read during video: 01 (ok), error report bits 00000000
+I (9225) check:     read during video: 01 (ok), error report bits 00000000
+I (9955) check: RGB565 750, vertical bars
+I (10575) check:     read during video: 01 (ok), error report bits 00001800
+I (10625) check:     read during video: 01 (ok), error report bits 00000000
+I (10675) check:     read during video: 01 (ok), error report bits 00000000
+I (11405) check: RGB565 800, vertical bars
+I (12025) check:     read during video: 01 (ok), error report bits 00001800
+I (12075) check:     read during video: 01 (ok), error report bits 00000000
+I (12125) check:     read during video: 01 (ok), error report bits 00000000
+I (12855) check: RGB565 850, vertical bars
+I (13475) check:     read during video: 01 (ok), error report bits 00001800
+I (13525) check:     read during video: 01 (ok), error report bits 00000000
+I (13575) check:     read during video: 01 (ok), error report bits 00000000
+I (14305) check: RGB565 900, vertical bars
+I (14925) check:     read during video: 01 (ok), error report bits 00001800
+I (14975) check:     read during video: 01 (ok), error report bits 00000000
+I (15025) check:     read during video: 01 (ok), error report bits 00000000
+I (15755) check: RGB565 950, vertical bars
+I (16375) check:     read during video: 01 (ok), error report bits 00001800
+I (16425) check:     read during video: 01 (ok), error report bits 00000000
+I (16475) check:     read during video: 01 (ok), error report bits 00000000
+I (17205) check: RGB565 1000, vertical bars
+I (17825) check:     read during video: 01 (ok), error report bits 00001800
+I (17875) check:     read during video: 01 (ok), error report bits 00000000
+I (17925) check:     read during video: 01 (ok), error report bits 00000000
+I (18655) check: RGB888 600, vertical bars
+I (19275) check:     read during video: 01 (ok), error report bits 00001800
+I (19325) check:     read during video: 01 (ok), error report bits 00000000
+I (19375) check:     read during video: 01 (ok), error report bits 00000000
+I (20105) check: RGB888 750, vertical bars
+I (20725) check:     read during video: 01 (ok), error report bits 00001800
+I (20775) check:     read during video: 01 (ok), error report bits 00000000
+I (20825) check:     read during video: 01 (ok), error report bits 00000000
+I (21555) check: RGB888 800, vertical bars
+I (22175) check:     read during video: 01 (ok), error report bits 00001800
+I (22225) check:     read during video: 01 (ok), error report bits 00000000
+I (22275) check:     read during video: 01 (ok), error report bits 00000000
+I (23005) check: RGB888 850, vertical bars
+I (23625) check:     read during video: 01 (ok), error report bits 00001800
+I (23675) check:     read during video: 01 (ok), error report bits 00000000
+I (23725) check:     read during video: 01 (ok), error report bits 00000000
+I (24455) check: RGB888 900, vertical bars
+I (25075) check:     read during video: 01 (ok), error report bits 00001800
+I (25125) check:     read during video: 01 (ok), error report bits 00000000
+I (25175) check:     read during video: 01 (ok), error report bits 00000000
+I (25905) check: RGB888 1000, vertical bars
+I (26525) check:     read during video: 01 (ok), error report bits 00001800
+I (26575) check:     read during video: 01 (ok), error report bits 00000000
+I (26625) check:     read during video: 01 (ok), error report bits 00000000
+I (27355) check: Pi-like RGB888 1000, 80 MHz pixels, wide gaps, vertical bars
+I (27975) check:     read during video: 01 (ok), error report bits 00001800
+I (28025) check:     read during video: 01 (ok), error report bits 00000000
+I (28075) check:     read during video: 01 (ok), error report bits 00000000
+I (28675) check: holding this picture
+

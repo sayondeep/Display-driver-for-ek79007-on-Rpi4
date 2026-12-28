@@ -1,0 +1,37 @@
+[   82.392484] panel off
+[   82.530537] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   82.530702] read before: reg 36 ret 0 val 01 raw 00000121 000f0f08
+[   82.530769] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   82.530905] read before: reg b2 ret 0 val 00 raw 00000021 000f0f08
+[   82.530965] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   82.531098] read before: reg b1 ret 0 val 01 raw 00000121 000f0f08
+[   82.531157] [drm:vc4_dsi_irq_handler [vc4]] *ERROR* DSI1: LP1 contention error
+[   82.531286] read before: reg b2 ret 0 val 00 raw 00000021 000f0f08
+[   82.657563] read after: reg 36 ret 0 val 01 raw 00000121 000f0f08
+[   82.657653] read after: reg b2 ret 0 val 10 raw 00001021 000f0f08
+[   82.657734] read after: reg b1 ret 0 val 01 raw 00000121 000f0f08
+[   82.657813] read after: reg b2 ret 0 val 10 raw 00001021 000f0f08
+[   82.661530] HS before video clkmode 0: wrote 55 (0) read 55 (0) OK
+[   82.665543] HS before video clkmode 0: wrote a3 (0) read a3 (0) OK
+[   82.669488] HS before video clkmode 0: wrote 3c (0) read 3c (0) OK
+[   82.673493] HS before video clkmode 0: wrote 78 (0) read 78 (0) OK
+[   82.673507] panel on
+[   83.017481] idle seen after 0 us STAT 05010843 PV_STAT 00000680
+[   83.017511] idle seen after 1 us STAT 05010843 PV_STAT 00000620
+[   83.017529] idle seen after 0 us STAT 05010843 PV_STAT 00000620
+[   83.083558] read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+[   83.083649] read clean stop: reg b2 ret 0 val 10 raw 00001021 000f0f08
+[   83.083728] read clean stop: reg b1 ret 0 val 01 raw 00000121 000f0f08
+[   83.083807] read clean stop: reg b2 ret 0 val 10 raw 00001021 000f0f08
+[   83.573472] panel off
+[   83.833491] panel on
+[   84.177506] idle seen after 12 us STAT 05010843 PV_STAT 00000648
+[   84.177556] idle seen after 16 us STAT 05010843 PV_STAT 00000648
+[   84.177586] idle seen after 8 us STAT 05000843 PV_STAT 00000642
+[   84.243560] read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+[   84.243650] read clean stop: reg b2 ret 0 val 10 raw 00001021 000f0f08
+[   84.243731] read clean stop: reg b1 ret 0 val 01 raw 00000121 000f0f08
+[   84.243811] read clean stop: reg b2 ret 0 val 10 raw 00001021 000f0f08
+[   84.691500] panel off
+[   84.953493] panel on
+bars drawn

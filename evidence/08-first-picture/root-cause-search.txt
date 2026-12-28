@@ -1,0 +1,48 @@
+Step 8: why does the panel reject the Pi's ordinary video wake-ups?   2026-12-28
+Pi 4, kernel 6.8.0-1068-raspi, 600 Mbps, 2 lanes, gaps NOT filled unless stated.
+Test: clear the panel's errors, change a setting, run the video, put the setting back, ask the
+panel for errors.  "." or "ok" = none, "E" = error report, "n" = no reply.
+
+1. Which error?   single full-speed commands, 5 tries each
+sync 21, marker, trail 64                    ok   ok   ok   ok   ok
+sync 21, no marker, trail 64                 ok   ok   ok   ok   ok
+sync 21, no marker, trail 504                ok   ok   ok   ok   ok
+write 55, marker, trail 504                  ok   ok   ok   ok   ok
+write 55, no marker, trail 64                1800 1800 1800 1800 1800
+write 55, no marker, trail 504               1800 1800 1800 1800 1800
+write aa, no marker, trail 504               1800 1800 1800 1800 1800
+bad type 3f                                  1800 1800 1800 1800 1800
+type 21 on channel 3                         ok   ok   ok   ok   ok
+bad type ff                                  1800 1800 1800 1800 1800
+bad type 00                                  1800 1800 1800 1800 1800
+type 09 (null) sent as a short packet        1800 1800 1800 1800 1800
+
+   video: 4 single bursts of 2.5 us, then 4 runs of 600 us
+normal                       1800 1800 1800 1800 1800 1800 1800 1800
+no sync end                  1800 1800 1800 1800 1800 1800 1800 1800
+LP_STOP 1                    1800 1800 1800 1800 1800 1800 1800 1800
+bit 10                       1800 1800 1800 1800 1800 1800 1800 1800
+marker off                   1800 1800 1800 1800 1800 1800 1800 1800
+clock on                     1800 1800 1800 1800 1800 1800 1800 1800
+ANLAT 64                     1800 1800 1800 1800 1800 1800 1800 1800
+
+2. Lane timings: clock resting/always on x 5 clock-zero x 4 clock-pre x 5 data-zero x 3 clock-post
+600 combinations, 2 runs of 2.5 us each: 10 were not rejected every time, and all 10 of those
+gave an error at 3 ms and at 20 ms. (An earlier sweep changed 139 settings one at a time: none.)
+
+3. Control bits: all other bits of CTRL, DISP0_CTRL and DISP1_CTRL that do not reset the block,
+and pairs of the CTRL ones. 115 settings at 2.5 us, 2.5 us, 600 us, 20 ms. Only these stood out:
+base                               EEEE  bursts 1 1 41 1450
+CTRL bit 14 (and pairs with it)    nnEE  bursts 0 0 24 728     (no burst was sent in 2.5 us)
+CTRL bit 26                        .EEE  bursts 1 1 41 1450
+
+4. Average time a sync burst keeps data lane 0 awake
+marker on,  sync end, clock rests             1531.9 +- 0.8 ns
+marker off, sync end, clock rests             1541.9 +- 1.2 ns
+marker on,  no sync end, clock rests          1341.1 +- 0.5 ns
+marker off, no sync end, clock rests          1328.5 +- 0.9 ns
+marker on,  no sync end, clock on             2035.6 +- 0.8 ns
+marker off, no sync end, clock on             2010.4 +- 0.9 ns
+one sync packet as a command, clock on         640 ns
+(an end marker is 4 bytes on 2 lanes = 27 ns)
+Low-power timings (LP_LPX, TA_GO, TA_SURE, TA_GET) do not change the video burst length.

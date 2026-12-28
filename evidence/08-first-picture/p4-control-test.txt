@@ -1,0 +1,15 @@
+/dev/cu.usbserial-3130
+I (4070) main_task: Calling app_main()
+I (4080) ek79007: version: 2.0.2
+I (4110) check: after reset: reg 36 = 01 (ok)
+I (4110) check: after reset: reg b2 = 00 (ok)
+I (4110) check: after reset: reg b1 = 01 (ok)
+I (4110) check: after reset: reg 80 = 88 (ok)
+I (4110) check: panel answered
+I (4630) check: A: vertical bars
+E lcd.dsi: can't fetch data from external memory fast enough, underrun happens
+I (12630) check: B: horizontal bars
+I (20630) check: C: panel self-test (B1h=08)
+
+
+[exited with code 0]

@@ -1,0 +1,43 @@
+=== blk=0
+enable: CTRL 00002801 DISP0 0001901d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== fclr=1
+enable: CTRL 00002801 DISP0 0001901d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== stend=0
+enable: CTRL 00002801 DISP0 0001900d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== hsexit=300
+enable: CTRL 00002801 DISP0 0001901d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== hsexit=500
+enable: CTRL 00002801 DISP0 0001901d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== blk=1
+enable: CTRL 00002801 DISP0 0001909d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== blk=2
+enable: CTRL 00002801 DISP0 0001911d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== blk=3
+enable: CTRL 00002801 DISP0 0001919d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== blk=4
+enable: CTRL 00002801 DISP0 0001921d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== blk=7
+enable: CTRL 00002801 DISP0 0001939d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== blk=15
+enable: CTRL 00002801 DISP0 0001979d
+read clean stop: reg 36 ret -110 val ee raw 00001021 000f0f08
+=== blk=7 stend=0
+enable: CTRL 00002801 DISP0 0001938d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+=== blk=7 eot=1
+enable: CTRL 00002001 DISP0 0001939d
+read clean stop: reg 36 ret -110 val ee raw 00001021 000f0f08
+=== blk=0
+enable: CTRL 00002801 DISP0 0001901d
+read clean stop: reg 36 ret 0 val 00 raw 00180002 000f0f08 ERROR REPORT
+0
