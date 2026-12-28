@@ -4,7 +4,7 @@ This project brings up the 7-inch touch display from the ESP32-P4-Function-EV-Bo
 
 ## Status
 
-The display shows a steady picture from the Pi through our own kernel driver, at 1024 × 600 and 60 Hz, and it comes back after a reboot. Touch works across the whole screen and matches the picture. The backlight can be dimmed from Linux and goes off when the screen blanks.
+The display shows a steady picture from the Pi through our own kernel driver, at 1024 × 600 and 60 Hz, and it comes back by itself after a power cut. The driver is rebuilt automatically when the kernel is updated. Touch works across the whole screen and matches the picture. The backlight can be dimmed from Linux and goes off when the screen blanks.
 
 The driver contains one workaround: it changes three bits in the Pi 4's DSI hardware, because the panel rejects the Pi's normal video signal. See entries 22, 25 and 26 of the [learning log](docs/learning-log.md).
 
@@ -15,8 +15,8 @@ The driver contains one workaround: it changes three bits in the Pi 4's DSI hard
 | B. Hardware bring-up: wiring and power, touch chip by hand | 4 to 5 | Done, without voltage measurements |
 | C. Touch input | 6 | Done |
 | D. Display: driver skeleton, first picture, backlight | 7 to 9 | Done |
-| E. Finished product: touch and picture together, survives reboots | 10 to 11 | Step 10 done; step 11 next |
-| F. Optional: Pi 3B+ port, upstream patch | 12 to 13 | Not started |
+| E. Finished product: touch and picture together, survives reboots | 10 to 11 | Done |
+| F. Optional: Pi 3B+ port, upstream patch | 12 to 13 | Pi 3B+ port dropped; upstream patch not started |
 
 A step counts as done only when its result has been shown working and its evidence is saved in `evidence/`.
 
@@ -27,9 +27,9 @@ A step counts as done only when its result has been shown working and its eviden
 | Display | 7-inch, 1024 × 600, panel AML070JGI50-07403L, driver chip EK79007AD (with EK73217) |
 | Display adapter | "ESP32-P4-HMI-SubBoard" v1.2, the LCD adapter board from the P4 kit |
 | Touch | Capacitive, Goodix GT911, I2C address `0x5d` |
-| Host | Raspberry Pi 4 Model B (8 GB), Ubuntu Server 24.04.5 LTS, kernel 6.8.0-1064-raspi |
+| Host | Raspberry Pi 4 Model B rev 1.2 (4 GB), Ubuntu Server 24.04.5 LTS, kernel 6.8.0-1068-raspi |
 
-A Raspberry Pi 3B+ was the original target. The same driver should work there with different timing numbers; see the last step in the development steps.
+A Raspberry Pi 3B+ was the original target. That port was dropped; the Pi 4 is the only board this has been tested on.
 
 ## Repository layout
 
@@ -49,6 +49,7 @@ Code folders are numbered in the order they are developed. Each holds its source
 
 ## Documents
 
+- [docs/using-the-display.md](docs/using-the-display.md): what another project needs to know to show something on this display.
 - [docs/plan.md](docs/plan.md): the step-by-step plan, with what each step teaches, what it shows and what evidence it leaves.
 - [docs/development-steps.md](docs/development-steps.md): every step with the commands to run, in order.
 - [docs/learning-log.md](docs/learning-log.md): what was learned and decided, with dates and sources.

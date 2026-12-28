@@ -78,7 +78,7 @@ Step 7 exists so that step 8 has only one thing left to get right. If step 8 sho
 
 | Step | You learn | You build | You show | Evidence saved |
 |---|---|---|---|---|
-| 12. Port to the Pi 3B+ | How a different clock source changes the timing choice | A second video mode | The same picture on the 3B+ | Clock reading, timing used, photo |
+| 12. Port to the Pi 3B+ (dropped 2026-12-29) | How a different clock source changes the timing choice | A second video mode | The same picture on the 3B+ | Clock reading, timing used, photo |
 | 13. Upstream the 2-lane support | The kernel contribution process | A patch series against mainline | The patches on the mailing list | Link to the thread |
 
 ## Choices made in this plan

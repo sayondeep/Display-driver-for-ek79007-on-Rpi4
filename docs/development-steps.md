@@ -4,7 +4,7 @@ The commands for each step of the [plan](plan.md), in order. Each step lists its
 
 Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` with the Pi's IP address or hostname.
 
-**How far the commands have been checked.** Steps 1 to 10 have been run on the real board and passed. Everything from step 11 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
+**How far the commands have been checked.** Steps 1 to 11 have been run on the real board and passed. Everything from step 12 onwards is written from the kernel sources and schematics and has not been run yet. When a command turns out wrong, fix it here and note it in the [learning log](learning-log.md).
 
 | Step | What | State |
 |---|---|---|
@@ -19,8 +19,8 @@ Commands run on the Pi unless a step says "on the Mac". Replace `<pi-address>` w
 | 8 | First picture | Done 2026-12-28 (no photo), [evidence](../evidence/08-first-picture/) |
 | 9 | Backlight control | Done 2026-12-29 (no photos), [evidence](../evidence/09-backlight/) |
 | 10 | Touch and picture together | Done 2026-12-29, [evidence](../evidence/10-touch-and-picture/) |
-| 11 | Survives reboots and updates | Not started |
-| 12 | Port to the Pi 3B+ (optional) | Not started |
+| 11 | Survives reboots and updates | Done 2026-12-29 (kernel update tested by hand, not yet a real one), [evidence](../evidence/11-reboots-updates/) |
+| 12 | Port to the Pi 3B+ (optional) | Dropped 2026-12-29; the Pi 4 is the only target |
 | 13 | Upstream the 2-lane support (optional) | Not started |
 
 ---
@@ -667,16 +667,39 @@ Files added to the repository in this step: `04-panel/dkms.conf`. DKMS is the st
    grep -n -E "p4-display|i2c_vc|audio" /boot/firmware/config.txt | tee $E/config.txt
    ```
 
-2. If the kernel was held in step 1, release it with `sudo apt-mark unhold linux-image-raspi linux-headers-raspi`. Then register the driver with DKMS. The name and version come from `dkms.conf`:
+2. If the kernel was held in step 1, release it with `sudo apt-mark unhold linux-image-raspi linux-headers-raspi`. Then remove the copy that `make install` put in place, and register the driver with DKMS. The name and version come from `dkms.conf`. The install takes about a minute:
 
    ```
    sudo apt install -y dkms
+   cd ~/Rpi3-P4-Display/04-panel
+   make clean
+   sudo rm -f /lib/modules/$(uname -r)/updates/panel-ek79007.ko
    sudo dkms add ~/Rpi3-P4-Display/04-panel
-   sudo dkms install panel-ek79007/<version>
-   dkms status | tee $E/dkms.txt
+   sudo dkms install panel-ek79007/1.0
+   dkms status
+   modinfo -n panel_ek79007
    ```
 
-3. Unplug the Pi's power, wait ten seconds, plug it in. After it boots, check all three functions:
+   The last command must print a path that contains `updates/dkms`.
+
+   If another kernel is installed (`ls /lib/modules`), test the automatic rebuild with the script that Ubuntu runs when it installs a kernel:
+
+   ```
+   { sudo /etc/kernel/postinst.d/dkms <other-kernel-version>; dkms status; } | tee $E/dkms.txt
+   ```
+
+   **From now on, do not use `sudo make install`.** DKMS keeps its own copy of the source in `/usr/src`, and two installed copies of the driver would get in each other's way. After changing the driver, give DKMS the new source and reboot:
+
+   ```
+   cd ~/Rpi3-P4-Display/04-panel
+   make clean
+   sudo dkms remove panel-ek79007/1.0 --all
+   sudo rm -r /usr/src/panel-ek79007-1.0
+   sudo dkms add ~/Rpi3-P4-Display/04-panel
+   sudo dkms install panel-ek79007/1.0
+   ```
+
+3. Shut down with `sudo poweroff`, unplug the power (and the display's USB-C cable, if it has one), wait ten seconds, and plug it in. After it boots, the login screen must appear by itself. Then check all three functions:
 
    ```
    E=~/Rpi3-P4-Display/evidence/11-reboots-updates
@@ -699,6 +722,8 @@ Files added to the repository in this step: `04-panel/dkms.conf`. DKMS is the st
 ---
 
 ## Step 12: Port to the Pi 3B+ (optional)
+
+**Dropped on 2026-12-29.** The Pi 4 is the only target. The notes below are kept in case someone wants them; none of it has been tested.
 
 **Goal:** the same driver on the board the project first targeted.
 

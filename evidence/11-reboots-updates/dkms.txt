@@ -1,0 +1,31 @@
+Running kernel: 6.8.0-1068-raspi
+
+Before:
+panel-ek79007/1.0, 6.8.0-1068-raspi, aarch64: installed
+
+The hook Ubuntu runs when a kernel is installed, for 6.8.0-1064-raspi:
+ * dkms: running auto installation service for kernel 6.8.0-1064-raspi
+Sign command: /usr/bin/kmodsign
+Binary update-secureboot-policy not found, modules won't be signed
+Building module:
+Cleaning build area...
+make -j4 KERNELRELEASE=6.8.0-1064-raspi KDIR=/lib/modules/6.8.0-1064-raspi/build......
+Cleaning build area...
+panel-ek79007.ko.zst:
+Running module version sanity check.
+ - Original module
+   - No original module exists within this kernel
+ - Installation
+   - Installing to /lib/modules/6.8.0-1064-raspi/updates/dkms/
+depmod......
+dkms autoinstall on 6.8.0-1064-raspi/aarch64 succeeded for panel-ek79007
+ * dkms: autoinstall for kernel 6.8.0-1064-raspi
+   ...done.
+
+After:
+panel-ek79007/1.0, 6.8.0-1064-raspi, aarch64: installed
+panel-ek79007/1.0, 6.8.0-1068-raspi, aarch64: installed
+
+Each module is stamped with the kernel it was built for:
+6.8.0-1064-raspi: 6.8.0-1064-raspi SMP preempt mod_unload modversions aarch64 /lib/modules/6.8.0-1064-raspi/updates/dkms/panel-ek79007.ko.zst
+6.8.0-1068-raspi: 6.8.0-1068-raspi SMP preempt mod_unload modversions aarch64 /lib/modules/6.8.0-1068-raspi/updates/dkms/panel-ek79007.ko.zst

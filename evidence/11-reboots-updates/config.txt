@@ -1,0 +1,4 @@
+10:dtparam=audio=off
+61:dtparam=i2c_vc=on
+62:dtoverlay=p4-display-touch
+63:dtoverlay=p4-display-panel

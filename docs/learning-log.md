@@ -790,6 +790,66 @@ Espressif's code for the ESP32-P4 turns both the touch and the picture. On the P
 
 ---
 
+## Entry 29: Why the touch had to be turned, and why in the overlay (2026-12-29)
+
+**What we learned:** Turning the touch is a normal part of bringing up a touch display. Nothing was broken or wired wrongly.
+
+A touch display is two separate parts stacked together:
+
+| Part | Its chip | Where its (0, 0) is on our display |
+|---|---|---|
+| LCD panel, shows the picture | EK79007 | Top left |
+| Touch glass on top | GT911 | Bottom right |
+
+The two chips know nothing about each other. Each has its own idea of which corner is (0, 0), and the glass may be mounted whichever way suits its ribbon cable.
+
+Linux has standard device tree settings for this:
+
+| Setting | What it does |
+|---|---|
+| `touchscreen-inverted-x` | Reverses left and right |
+| `touchscreen-inverted-y` | Reverses top and bottom |
+| `touchscreen-swapped-x-y` | Swaps the two axes, for a quarter turn |
+
+We needed the first two. Reversing both axes is the same as turning by 180°.
+
+**Why the overlay is the right place.** Which way the glass is mounted is a fact about the hardware, and describing hardware is the job of the device tree. The touch driver reads the settings and reports corrected positions to every program. A fix inside our finger-paint program would have left every other program wrong.
+
+**How we know:** Measured: entry 28. From source: Espressif's board code for this display also reverses both touch axes (entry 20). That the glass is mounted this way for its cable is a general reason, not something we checked for this display.
+
+**What it changes:** For any new touch display, compare touch and picture early, with a mark in one known corner.
+
+---
+
+## Entry 30: The display survives power cuts, and DKMS handles kernel updates (2026-12-29)
+
+**What we learned:** After the power is unplugged and plugged back in, the picture, backlight and touch driver come up by themselves. It worked twice in a row.
+
+**DKMS** (Dynamic Kernel Module Support) solves the problem from entry 12, that a kernel update leaves a hand-built module behind. How it works:
+
+1. It keeps a copy of our source in `/usr/src/panel-ek79007-1.0`.
+2. `dkms.conf` in [04-panel/](../04-panel/dkms.conf) tells it the module's name and how to build it.
+3. When Ubuntu installs a kernel, it runs the scripts in `/etc/kernel/postinst.d/`. One belongs to DKMS, and it builds the module for that kernel.
+
+The Pi had a second, older kernel installed, so we could test step 3 without waiting for an update: we ran that script for the other kernel, and it built and installed the driver.
+
+Things to know:
+
+- `KDIR` in our `Makefile` normally points to the *running* kernel. DKMS builds for a kernel that is not running yet, so `dkms.conf` passes the right path.
+- The kernel's header package must be installed. `linux-headers-raspi` takes care of that for every update.
+- Two installed copies of one module get in each other's way, so the copy from `make install` had to go.
+- Editing the driver in the project folder no longer changes what gets built, because DKMS uses its own copy. The commands to refresh it are in step 11.
+
+**Our overlay files survive an update.** Ubuntu's `flash-kernel` copies the kernel's own overlays into `/boot/firmware/overlays/` and does not delete others.
+
+**How we know:** Measured: [evidence/11-reboots-updates/](../evidence/11-reboots-updates/). From source: `/usr/share/flash-kernel/functions` on the Pi. Not yet seen: a real kernel update from start to finish.
+
+**A correction:** the Pi in use has 4 GB of memory, not 8 GB as entry 6 says. Its revision code is `c03112`.
+
+**What it changes:** The project's required steps are complete. DKMS cannot help if a future kernel changes the functions our driver calls; the build would then fail and the screen stay black until the driver is adapted. SSH keeps working in that case.
+
+---
+
 ## Open questions
 
 | Question | How it will be answered |
@@ -797,5 +857,4 @@ Espressif's code for the ESP32-P4 turns both the touch and the picture. On the P
 | Why does the panel reject the Pi's wake-ups when a sync or picture packet comes first? | No register setting helps (entry 25). Needs an oscilloscope or logic analyser on the link |
 | Why does the backlight pin sit at 0 V when wired but not driven, although the light is on when it is unconnected? | Look at the adapter schematic again, or measure the pin with a multimeter |
 | Is driving the 1.8 V panel's reset pin from a 3.3 V GPIO acceptable long-term? | The P4 board does the same; check the datasheet's input levels |
-| Do custom `.dtbo` files survive an Ubuntu kernel update? | Check after the first update, step 11 |
-| Does the Pi 3B+ clock source run at 2 GHz? | Read `clk_summary` on a 3B+, step 12 |
+| Does a real kernel update go through without help? | After the next one, check `dkms status`, the two `.dtbo` files and the picture |

@@ -1,0 +1,25 @@
+Kernel: 6.8.0-1068-raspi   up since: 00:30:45
+--- display
+connected
+--- modules
+panel_ek79007          20480  0
+pwm_bcm2835            16384  1
+goodix_ts              32768  0
+pwm_bl                 16384  0
+backlight              28672  2 pwm_bl,panel_ek79007
+--- driver file in use
+/lib/modules/6.8.0-1068-raspi/updates/dkms/panel-ek79007.ko.zst
+loaded driver = this file
+--- backlight: brightness, power (0 = on)
+255
+0
+--- kernel log
+[   12.194075] Goodix-TS 10-005d: supply AVDD28 not found, using dummy regulator
+[   12.196955] Goodix-TS 10-005d: supply VDDIO not found, using dummy regulator
+[   12.202536] Goodix-TS 10-005d: ID 911, version: 1060
+[   12.220215] input: 10-005d Goodix Capacitive TouchScreen as 
+[   12.661943] panel_ek79007: loading out-of-tree module taints kernel.
+[   13.050828] panel-ek79007 fe700000.dsi.0: panel on
+[   13.074845] panel-ek79007 fe700000.dsi.0: video on, gaps filled
+[   13.092854] panel-ek79007 fe700000.dsi.0: probed: 1024x600, 2 lanes
+--- seen on the display: login screen, by itself
